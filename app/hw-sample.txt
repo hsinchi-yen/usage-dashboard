@@ -1,0 +1,174 @@
+@@HW|cpu
+Architecture:                            x86_64
+CPU op-mode(s):                          32-bit, 64-bit
+Address sizes:                           48 bits physical, 48 bits virtual
+Byte Order:                              Little Endian
+CPU(s):                                  16
+On-line CPU(s) list:                     0-15
+Vendor ID:                               AuthenticAMD
+Model name:                              AMD Ryzen 7 9700X 8-Core Processor
+CPU family:                              26
+Model:                                   68
+Thread(s) per core:                      2
+Core(s) per socket:                      8
+Socket(s):                               1
+Stepping:                                0
+Frequency boost:                         enabled
+CPU(s) scaling MHz:                      64%
+CPU max MHz:                             5582.0000
+CPU min MHz:                             600.0000
+BogoMIPS:                                7585.25
+Flags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good amd_lbr_v2 nopl xtopology nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpb cat_l3 cdp_l3 hw_pstate ssbd mba perfmon_v2 ibrs ibpb stibp ibrs_enhanced vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid cqm rdt_a avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local user_shstk avx_vnni avx512_bf16 clzero irperf xsaveerptr rdpru wbnoinvd cppc arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif x2avic v_spec_ctrl vnmi avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid bus_lock_detect movdiri movdir64b overflow_recov succor smca fsrm avx512_vp2intersect flush_l1d amd_lbr_pmc_freeze
+Virtualization:                          AMD-V
+L1d cache:                               384 KiB (8 instances)
+L1i cache:                               256 KiB (8 instances)
+L2 cache:                                8 MiB (8 instances)
+L3 cache:                                32 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-15
+Vulnerability Gather data sampling:      Not affected
+Vulnerability Ghostwrite:                Not affected
+Vulnerability Indirect target selection: Not affected
+Vulnerability Itlb multihit:             Not affected
+Vulnerability L1tf:                      Not affected
+Vulnerability Mds:                       Not affected
+Vulnerability Meltdown:                  Not affected
+Vulnerability Mmio stale data:           Not affected
+Vulnerability Reg file data sampling:    Not affected
+Vulnerability Retbleed:                  Not affected
+Vulnerability Spec rstack overflow:      Mitigation; IBPB on VMEXIT only
+Vulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl
+Vulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization
+Vulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; STIBP always-on; PBRSB-eIBRS Not affected; BHI Not affected
+Vulnerability Srbds:                     Not affected
+Vulnerability Tsa:                       Not affected
+Vulnerability Tsx async abort:           Not affected
+Vulnerability Vmscape:                   Mitigation; IBPB on VMEXIT
+@@HW|mem
+MemTotal:       195453328 kB
+@@HW|dmi
+E: MEMORY_ARRAY_LOCATION=System Board Or Motherboard
+E: MEMORY_ARRAY_MAX_CAPACITY=137438953472
+E: MEMORY_DEVICE_0_TOTAL_WIDTH=64
+E: MEMORY_DEVICE_0_DATA_WIDTH=64
+E: MEMORY_DEVICE_0_SIZE=51539607552
+E: MEMORY_DEVICE_0_FORM_FACTOR=DIMM
+E: MEMORY_DEVICE_0_LOCATOR=DIMM 0
+E: MEMORY_DEVICE_0_BANK_LOCATOR=P0 CHANNEL A
+E: MEMORY_DEVICE_0_TYPE=DDR5
+E: MEMORY_DEVICE_0_TYPE_DETAIL=Synchronous Unbuffered (Unregistered)
+E: MEMORY_DEVICE_0_SPEED_MTS=5600
+E: MEMORY_DEVICE_0_MANUFACTURER=Crucial Technology
+E: MEMORY_DEVICE_0_PART_NUMBER=CP48G56C46U5.M16B1
+E: MEMORY_DEVICE_0_RANK=2
+E: MEMORY_DEVICE_0_CONFIGURED_SPEED_MTS=3600
+E: MEMORY_DEVICE_0_MINIMUM_VOLTAGE=1
+E: MEMORY_DEVICE_0_MAXIMUM_VOLTAGE=1
+E: MEMORY_DEVICE_0_CONFIGURED_VOLTAGE=1
+E: MEMORY_DEVICE_0_MEMORY_TECHNOLOGY=DRAM
+E: MEMORY_DEVICE_0_MEMORY_OPERATING_MODE_CAPABILITY=Volatile memory
+E: MEMORY_DEVICE_0_FIRMWARE_VERSION=Unknown
+E: MEMORY_DEVICE_0_MODULE_MANUFACTURER_ID=Bank 6, Hex 0x9B
+E: MEMORY_DEVICE_0_VOLATILE_SIZE=51539607552
+E: MEMORY_DEVICE_1_TOTAL_WIDTH=64
+E: MEMORY_DEVICE_1_DATA_WIDTH=64
+E: MEMORY_DEVICE_1_SIZE=51539607552
+E: MEMORY_DEVICE_1_FORM_FACTOR=DIMM
+E: MEMORY_DEVICE_1_LOCATOR=DIMM 1
+E: MEMORY_DEVICE_1_BANK_LOCATOR=P0 CHANNEL A
+E: MEMORY_DEVICE_1_TYPE=DDR5
+E: MEMORY_DEVICE_1_TYPE_DETAIL=Synchronous Unbuffered (Unregistered)
+E: MEMORY_DEVICE_1_SPEED_MTS=5600
+E: MEMORY_DEVICE_1_MANUFACTURER=Crucial Technology
+E: MEMORY_DEVICE_1_PART_NUMBER=CP48G56C46U5.M16B1
+E: MEMORY_DEVICE_1_RANK=2
+E: MEMORY_DEVICE_1_CONFIGURED_SPEED_MTS=3600
+E: MEMORY_DEVICE_1_MINIMUM_VOLTAGE=1
+E: MEMORY_DEVICE_1_MAXIMUM_VOLTAGE=1
+E: MEMORY_DEVICE_1_CONFIGURED_VOLTAGE=1
+E: MEMORY_DEVICE_1_MEMORY_TECHNOLOGY=DRAM
+E: MEMORY_DEVICE_1_MEMORY_OPERATING_MODE_CAPABILITY=Volatile memory
+E: MEMORY_DEVICE_1_FIRMWARE_VERSION=Unknown
+E: MEMORY_DEVICE_1_MODULE_MANUFACTURER_ID=Bank 6, Hex 0x9B
+E: MEMORY_DEVICE_1_VOLATILE_SIZE=51539607552
+E: MEMORY_DEVICE_2_TOTAL_WIDTH=64
+E: MEMORY_DEVICE_2_DATA_WIDTH=64
+E: MEMORY_DEVICE_2_SIZE=51539607552
+E: MEMORY_DEVICE_2_FORM_FACTOR=DIMM
+E: MEMORY_DEVICE_2_LOCATOR=DIMM 0
+E: MEMORY_DEVICE_2_BANK_LOCATOR=P0 CHANNEL B
+E: MEMORY_DEVICE_2_TYPE=DDR5
+E: MEMORY_DEVICE_2_TYPE_DETAIL=Synchronous Unbuffered (Unregistered)
+E: MEMORY_DEVICE_2_SPEED_MTS=5600
+E: MEMORY_DEVICE_2_MANUFACTURER=Crucial Technology
+E: MEMORY_DEVICE_2_PART_NUMBER=CP48G56C46U5.M16B1
+E: MEMORY_DEVICE_2_RANK=2
+E: MEMORY_DEVICE_2_CONFIGURED_SPEED_MTS=3600
+E: MEMORY_DEVICE_2_MINIMUM_VOLTAGE=1
+E: MEMORY_DEVICE_2_MAXIMUM_VOLTAGE=1
+E: MEMORY_DEVICE_2_CONFIGURED_VOLTAGE=1
+E: MEMORY_DEVICE_2_MEMORY_TECHNOLOGY=DRAM
+E: MEMORY_DEVICE_2_MEMORY_OPERATING_MODE_CAPABILITY=Volatile memory
+E: MEMORY_DEVICE_2_FIRMWARE_VERSION=Unknown
+E: MEMORY_DEVICE_2_MODULE_MANUFACTURER_ID=Bank 6, Hex 0x9B
+E: MEMORY_DEVICE_2_VOLATILE_SIZE=51539607552
+E: MEMORY_DEVICE_3_TOTAL_WIDTH=64
+E: MEMORY_DEVICE_3_DATA_WIDTH=64
+E: MEMORY_DEVICE_3_SIZE=51539607552
+E: MEMORY_DEVICE_3_FORM_FACTOR=DIMM
+E: MEMORY_DEVICE_3_LOCATOR=DIMM 1
+E: MEMORY_DEVICE_3_BANK_LOCATOR=P0 CHANNEL B
+E: MEMORY_DEVICE_3_TYPE=DDR5
+E: MEMORY_DEVICE_3_TYPE_DETAIL=Synchronous Unbuffered (Unregistered)
+E: MEMORY_DEVICE_3_SPEED_MTS=5600
+E: MEMORY_DEVICE_3_MANUFACTURER=Crucial Technology
+E: MEMORY_DEVICE_3_PART_NUMBER=CP48G56C46U5.M16B1
+E: MEMORY_DEVICE_3_RANK=2
+E: MEMORY_DEVICE_3_CONFIGURED_SPEED_MTS=3600
+E: MEMORY_DEVICE_3_MINIMUM_VOLTAGE=1
+E: MEMORY_DEVICE_3_MAXIMUM_VOLTAGE=1
+E: MEMORY_DEVICE_3_CONFIGURED_VOLTAGE=1
+E: MEMORY_DEVICE_3_MEMORY_TECHNOLOGY=DRAM
+E: MEMORY_DEVICE_3_MEMORY_OPERATING_MODE_CAPABILITY=Volatile memory
+E: MEMORY_DEVICE_3_FIRMWARE_VERSION=Unknown
+E: MEMORY_DEVICE_3_MODULE_MANUFACTURER_ID=Bank 6, Hex 0x9B
+E: MEMORY_DEVICE_3_VOLATILE_SIZE=51539607552
+E: MEMORY_ARRAY_NUM_DEVICES=4
+@@HW|board
+vendor=ASUS
+board=ProArt B650-CREATOR
+@@HW|disk
+NAME="loop0" TYPE="loop" ROTA="0" TRAN="" SIZE="4096" MODEL=""
+NAME="loop1" TYPE="loop" ROTA="0" TRAN="" SIZE="297193472" MODEL=""
+NAME="loop3" TYPE="loop" ROTA="0" TRAN="" SIZE="70049792" MODEL=""
+NAME="loop4" TYPE="loop" ROTA="0" TRAN="" SIZE="34091008" MODEL=""
+NAME="loop5" TYPE="loop" ROTA="0" TRAN="" SIZE="12537856" MODEL=""
+NAME="loop6" TYPE="loop" ROTA="0" TRAN="" SIZE="275025920" MODEL=""
+NAME="loop7" TYPE="loop" ROTA="0" TRAN="" SIZE="13316096" MODEL=""
+NAME="loop8" TYPE="loop" ROTA="0" TRAN="" SIZE="70033408" MODEL=""
+NAME="loop9" TYPE="loop" ROTA="0" TRAN="" SIZE="557187072" MODEL=""
+NAME="loop10" TYPE="loop" ROTA="0" TRAN="" SIZE="557309952" MODEL=""
+NAME="loop11" TYPE="loop" ROTA="0" TRAN="" SIZE="12161024" MODEL=""
+NAME="loop12" TYPE="loop" ROTA="0" TRAN="" SIZE="645148672" MODEL=""
+NAME="loop13" TYPE="loop" ROTA="0" TRAN="" SIZE="96141312" MODEL=""
+NAME="loop14" TYPE="loop" ROTA="0" TRAN="" SIZE="414167040" MODEL=""
+NAME="loop15" TYPE="loop" ROTA="0" TRAN="" SIZE="421507072" MODEL=""
+NAME="loop16" TYPE="loop" ROTA="0" TRAN="" SIZE="645951488" MODEL=""
+NAME="loop17" TYPE="loop" ROTA="0" TRAN="" SIZE="77619200" MODEL=""
+NAME="loop18" TYPE="loop" ROTA="0" TRAN="" SIZE="77635584" MODEL=""
+NAME="loop19" TYPE="loop" ROTA="0" TRAN="" SIZE="46882816" MODEL=""
+NAME="loop20" TYPE="loop" ROTA="0" TRAN="" SIZE="847872" MODEL=""
+NAME="loop21" TYPE="loop" ROTA="0" TRAN="" SIZE="847872" MODEL=""
+NAME="loop22" TYPE="loop" ROTA="0" TRAN="" SIZE="13320192" MODEL=""
+NAME="nvme0n1" TYPE="disk" ROTA="0" TRAN="nvme" SIZE="2048408248320" MODEL="KINGSTON SKC3000D2048G"
+@@HW|nvme
+nvme0|16.0 GT/s PCIe|4
+@@HW|fs
+2014002094080 1201568178176
+@@HW|gpu
+0, NVIDIA GeForce RTX 4090, 24564, 3105, 10501, 4, 8, 450.00, 575.51.03
+1, NVIDIA GeForce RTX 4090, 24564, 3135, 10501, 4, 8, 450.00, 575.51.03
+@@HW|os
+name=Ubuntu 24.04.2 LTS
+kernel=6.14.0-37-generic
+@@HW|end

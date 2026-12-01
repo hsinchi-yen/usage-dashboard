@@ -1,0 +1,11 @@
+15:26:15 +  0s phase idle-1 (120 s, no requests)
+15:28:15 +120s phase active (180 s, 3 parallel)
+15:31:20 +304s phase busy-context: calibrate
+15:31:39 +323s 1000 lines = 46337 tokens; using 1086 lines per prompt
+15:32:56 +400s prompt 0: 50412 tokens
+15:33:18 +422s prompt 2: 50413 tokens
+15:33:40 +445s prompt 1: 50413 tokens
+15:34:15 +479s prompt 3: 50413 tokens
+15:34:18 +482s phase busy-waiting (80 s, 12 parallel)
+15:35:09 +534s phase idle-2 (90 s, no requests) {'ok': 123, 'err': 0, 'out': 57970}
+15:36:30 +615s done {'ok': 123, 'err': 0, 'out': 57970}

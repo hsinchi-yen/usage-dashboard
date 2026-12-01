@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Service Usage · TechNexion</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23103770%27/%3E%3Crect x=%276%27 y=%2716%27 width=%275%27 height=%2710%27 fill=%27%23fff%27/%3E%3Crect x=%2713.5%27 y=%2711%27 width=%275%27 height=%2715%27 fill=%27%23fff%27/%3E%3Crect x=%2721%27 y=%276%27 width=%275%27 height=%2720%27 fill=%27%23f56323%27/%3E%3C/svg%3E">
+<style>
+/* TechNexion palette: navy #002d54 (site primary), logo navy #103770, orange #f56323 (accent, fills only). */
+:root {
+  color-scheme: light;
+  --page: #e8eff4; --surface: #ffffff; --surface-2: #f2f6f9;
+  --ink: #002d54; --ink-2: #33506a; --muted: #56708a;
+  --line: #cfdbe4; --grid: #e2eaf0; --axis: #a9bccb; --wash: rgba(0,45,84,.06);
+  --accent: #f56323; --accent-ink: #102737;
+  --bar: #1d55a0; --bar-now: #f56323;
+  --seg-on: #002d54; --seg-on-ink: #ffffff;
+  --ok: #18704c; --warn: #8a5a00; --bad: #b42332; --warn-bg: #fff4dc; --warn-line: #e8c36a;
+  --shadow: 0 1px 2px rgba(0,45,84,.06), 0 10px 28px rgba(0,45,84,.08);
+  --header: #ffffff; --header-ink: #002d54; --header-muted: #4c6070;   /* the header stays light in both themes: the logo is navy */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #061523; --surface: #0c2238; --surface-2: #123050;
+    --ink: #f1f6fa; --ink-2: #c3d2de; --muted: #9bb0c2;
+    --line: #21405e; --grid: #1a3754; --axis: #3a5b7b; --wash: rgba(255,255,255,.06);
+    --accent: #f56323; --accent-ink: #102737;
+    --bar: #4a8bd6; --bar-now: #e9682f;
+    --seg-on: #f1f6fa; --seg-on-ink: #002d54;
+    --ok: #58c698; --warn: #f0c25a; --bad: #ff8b95; --warn-bg: #3a2c08; --warn-line: #8a6a1c;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.28);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #061523; --surface: #0c2238; --surface-2: #123050;
+  --ink: #f1f6fa; --ink-2: #c3d2de; --muted: #9bb0c2;
+  --line: #21405e; --grid: #1a3754; --axis: #3a5b7b; --wash: rgba(255,255,255,.06);
+  --accent: #f56323; --accent-ink: #102737;
+  --bar: #4a8bd6; --bar-now: #e9682f;
+  --seg-on: #f1f6fa; --seg-on-ink: #002d54;
+  --ok: #58c698; --warn: #f0c25a; --bad: #ff8b95; --warn-bg: #3a2c08; --warn-line: #8a6a1c;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px rgba(0,0,0,.28);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink);
+       font: 18px/1.5 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Sans", "Noto Sans TC", sans-serif; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Header: logo at top-left, orange rule underneath */
+.top { background: var(--header); color: var(--header-ink); border-bottom: 4px solid var(--accent); }
+.top-in { max-width: 1800px; margin: 0 auto; padding: 18px 32px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.logo { height: 38px; width: auto; display: block; flex: none; }
+.rule { width: 1px; align-self: stretch; background: #cfdbe4; }
+.title h1 { font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: .01em; }
+.title p { font-size: 16px; color: var(--header-muted); }
+.stamp { margin-left: auto; text-align: right; }
+.stamp .when { font-size: 18px; font-weight: 600; }
+.stamp .how { font-size: 16px; color: var(--header-muted); }
+
+.banner { background: var(--accent); color: var(--accent-ink); font-weight: 700; text-align: center; padding: 10px 16px;
+          background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.16) 0 14px, transparent 14px 28px); }
+.alert { max-width: 1800px; margin: 20px auto 0; padding: 0 32px; }
+.alert > div { background: var(--warn-bg); border: 1px solid var(--warn-line); border-left: 6px solid var(--warn); color: var(--ink);
+               border-radius: 10px; padding: 12px 16px; display: flex; gap: 12px; align-items: flex-start; }
+.alert svg { flex: none; margin-top: 3px; color: var(--warn); }
+
+main { max-width: 1800px; margin: 0 auto; padding: 24px 32px 48px; }
+.bar-row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.seg button { font: inherit; font-weight: 600; color: var(--ink-2); background: none; border: 0; border-radius: 9px;
+              padding: 8px 28px; cursor: pointer; min-height: 44px; }
+.seg button[aria-pressed="true"] { background: var(--seg-on); color: var(--seg-on-ink); }
+.seg button:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.hint { color: var(--ink-2); font-size: 16px; }
+.hint i, .caption i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin: 0 6px 0 2px; }
+.sw-now { background: var(--bar-now); } .sw-bar { background: var(--bar); }
+.sw-hatch { background: var(--bar) repeating-linear-gradient(45deg, var(--surface) 0 2px, transparent 2px 5px); }
+.engines { display: flex; align-items: center; gap: 10px 20px; flex-wrap: wrap; }
+.engines label { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--ink-2); font-size: 16px; font-weight: 600; }
+.engines:empty { display: none; }
+
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-top: 5px solid var(--bar); border-radius: 16px;
+        padding: 24px 28px 22px; box-shadow: var(--shadow); min-width: 0; display: flex; flex-direction: column; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.model { font-size: 28px; font-weight: 700; line-height: 1.2; }
+.role { color: var(--ink-2); font-size: 16px; margin-top: 2px; }
+.live { font-size: 16px; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px;
+        padding: 4px 14px; white-space: nowrap; }
+.live b { color: var(--ink); font-weight: 700; }
+.live .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); margin-right: 8px; }
+.live.idle .dot, .old .live .dot { background: transparent; border: 2px solid var(--muted); }   /* no green "live" dot on numbers that are not current */
+
+.hero { margin-top: 18px; }
+.hero-label { font-size: 18px; color: var(--ink-2); font-weight: 600; }
+.hero-value { font-size: clamp(56px, 4.6vw, 88px); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.stats > div { background: var(--surface-2); border-radius: 12px; padding: 10px 14px; min-width: 0; }
+.stats dt { font-size: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stats dd { font-size: var(--stat-size, 28px); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.stats dd.note { font-size: 16px; font-weight: 400; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.caption { font-size: 16px; color: var(--ink-2); margin: 20px 0 4px; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { font-size: 14px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.chart .value-label { fill: var(--ink); font-weight: 700; }
+.bar-hit { fill: transparent; }
+.bar-hit:hover + .bar { opacity: .72; }
+.fail { margin-top: 8px; font-size: 16px; display: flex; gap: 8px; align-items: flex-start; color: var(--ink-2); }
+.fail svg { flex: none; margin-top: 4px; }
+.fail.ok svg { color: var(--ok); } .fail.warn svg { color: var(--warn); } .fail.warn { color: var(--ink); font-weight: 600; }
+.fail.note svg { color: var(--ink-2); }
+.nw { white-space: nowrap; }
+
+.tooltip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface); color: var(--ink);
+           border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 16px;
+           box-shadow: var(--shadow); min-width: 170px; display: none; }
+.tooltip .v { font-size: 18px; font-weight: 700; }
+.tooltip .k { color: var(--ink-2); }
+
+details.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; margin-top: 24px; box-shadow: var(--shadow); }
+details.panel > summary { cursor: pointer; padding: 16px 24px; font-weight: 700; border-radius: 16px; }
+details.panel > .body { padding: 0 24px 20px; }
+details.panel > summary small { font-weight: 400; color: var(--ink-2); margin-left: 12px; }
+details.panel .hw-grid { margin: 0; }
+.scroll { overflow: auto; max-height: min(70vh, 640px); }
+thead { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+th.c-date, td.c-date { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+tfoot { position: sticky; bottom: 0; z-index: 2; background: var(--surface); }
+thead tr:last-child th { box-shadow: inset 0 -2px 0 var(--line); }   /* a clear edge where rows scroll under the headings, the total and the dates */
+tfoot td { box-shadow: inset 0 2px 0 var(--line); }
+td.c-date { box-shadow: inset -1px 0 0 var(--line); }
+thead th.c-date { box-shadow: inset 0 -2px 0 var(--line), inset -1px 0 0 var(--line); }
+tfoot td.c-date { box-shadow: inset 0 2px 0 var(--line), inset -1px 0 0 var(--line); }
+thead tr.group th.c-date { text-align: left; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th, td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--grid); }
+th.c-date, td.c-date { text-align: left; }
+thead th { color: var(--ink-2); font-weight: 600; vertical-align: bottom; }
+thead tr.group th { border-bottom: 0; padding-bottom: 0; color: var(--ink); text-align: center; }
+tbody tr:hover { background: var(--wash); }
+tfoot td { font-weight: 700; border-bottom: 0; }
+.na { color: var(--muted); }
+.notes { font-size: 16px; color: var(--ink-2); }
+.notes ul { margin: 0; padding-left: 22px; }
+.notes li { margin: 4px 0; }
+
+/* Temperatures of the LLM server: one tile per sensor, read at every update */
+.temp-now { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.temp-now .high { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; color: var(--ink); }
+.temp-now .high svg { color: var(--warn); }
+.spark { display: block; width: 100%; height: auto; margin-top: 10px; overflow: visible; touch-action: none; }
+.spark .line { fill: none; stroke: var(--bar); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.spark .dot { fill: var(--bar); stroke: var(--surface-2); stroke-width: 2; }
+.spark .base { stroke: var(--line); stroke-width: 1; }
+.spark .limit { stroke: var(--warn); stroke-width: 1; stroke-dasharray: 4 4; }
+.spark text { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Hardware of the LLM server: six tiles, read once a day */
+.hw { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; margin-top: 24px; padding: 20px 24px 24px; box-shadow: var(--shadow); }
+.hw-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 24px; flex-wrap: wrap; margin-bottom: 16px; }
+.hw-head h2 { font-size: 22px; font-weight: 700; line-height: 1.3; }
+.hw-head p { font-size: 16px; color: var(--ink-2); }
+.hw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 24px; }
+.hw-tile { background: var(--surface-2); border-radius: 12px; padding: 12px 18px 14px; min-width: 0; }
+.hw-tile dt { font-size: 16px; font-weight: 600; color: var(--ink-2); }
+.hw-value { font-size: 24px; font-weight: 700; line-height: 1.25; margin: 2px 0 6px; overflow-wrap: anywhere; text-wrap: balance; }
+.hw-detail { font-size: 16px; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
+footer { max-width: 1800px; margin: 0 auto; padding: 0 32px 32px; color: var(--ink-2); font-size: 16px; }
+
+@media (min-width: 1800px) { .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .stats > div { padding: 10px 8px; } }
+@supports (grid-template-rows: subgrid) {   /* the same part of every card starts at the same height, however long the line above it is */
+  @media (min-width: 1100px) { .card { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; grid-row: span 6; row-gap: 0; } }
+}
+/* Page sections: a small heading line above each group */
+.sec-head { display: flex; align-items: center; gap: 10px 20px; flex-wrap: wrap; margin: 0 0 16px; }
+.sec-head h2 { font-size: 24px; font-weight: 700; line-height: 1.3; }
+.sec-head .hint { margin-left: auto; }
+.seg.small button { padding: 4px 18px; min-height: 36px; font-size: 16px; }
+.hw-head .side { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+
+/* Server now: one tile per resource, the CPU threads, then the load of the model engine */
+.res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 16px; margin: 0; }
+.res-tile { background: var(--surface-2); border-radius: 12px; padding: 12px 16px 12px; min-width: 0; display: flex; flex-direction: column; }
+.res-tile dt { font-size: 16px; font-weight: 600; color: var(--ink-2); display: flex; justify-content: space-between; gap: 8px; }
+.res-tile dt small { font-size: 14px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.res-value { font-size: 40px; font-weight: 800; line-height: 1.1; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.res-value small { font-size: 16px; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
+.res-value .high { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 700; letter-spacing: 0; align-self: center; }
+.res-value .high svg { color: var(--warn); }
+.res-detail { font-size: 15px; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
+.res-value small { white-space: nowrap; }
+.res-tile .meter { height: 10px; margin: 8px 0 4px; background: var(--surface); }
+.res-tile .spark-box { margin-top: auto; padding-top: 8px; }
+.res-tile .spark { margin-top: 0; }
+.spark .area { fill: var(--bar); opacity: .12; stroke: none; }
+.cores { background: var(--surface-2); border-radius: 12px; padding: 12px 16px 10px; margin-top: 12px; }
+.cores-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; font-size: 16px; color: var(--ink-2); }
+.cores-head b { color: var(--ink); font-weight: 600; }
+.core-row { display: grid; grid-template-columns: repeat(var(--n, 16), minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.core { min-width: 0; text-align: center; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.core .col { position: relative; height: 56px; border-radius: 5px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.core .col i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bar); border-radius: 3px 3px 0 0; }
+.core.hot .col i { background: var(--bar-now); }
+.res-wait { font-size: 16px; color: var(--ink-2); padding: 4px 0 8px; }
+.load-split { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
+.load-split h3.engine { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+@media (max-width: 760px) { .core-row { grid-template-columns: repeat(8, minmax(0, 1fr)); } .res-value { font-size: 34px; } }
+
+/* Load of the model server now, and today by hour. Active and busy use the two bar colours of the page. */
+.load { margin: 32px 0 0; }
+.load-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 40px; align-items: start; }
+.load-now, .load-day { min-width: 0; }
+.state { display: inline-flex; align-items: center; gap: 12px; font-size: 32px; font-weight: 800; line-height: 1.2; padding: 6px 24px 6px 18px;
+         border-radius: 999px; border: 3px solid var(--axis); background: var(--surface-2); }
+.state .dot { width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--muted); flex: none; }
+.state.active { border-color: var(--bar); } .state.active .dot { background: var(--bar); border-color: var(--bar); }
+.state.busy { border-color: var(--bar-now); background: color-mix(in srgb, var(--bar-now) 16%, var(--surface)); }
+.state.busy .dot { background: var(--bar-now); border-color: var(--bar-now); }
+.state.offline { border-color: var(--bad); } .state.offline .dot { background: var(--bad); border-color: var(--bad); }
+.state.unknown { border-style: dashed; color: var(--ink-2); }
+.state-why { font-size: 16px; color: var(--ink-2); margin-top: 8px; min-height: 24px; }
+.load-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.load-figs > div { background: var(--surface-2); border-radius: 12px; padding: 10px 14px; min-width: 0; }
+.load-figs dt { font-size: 16px; color: var(--ink-2); }
+.load-figs dd { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.load-figs dd small { font-size: 16px; font-weight: 400; color: var(--muted); white-space: nowrap; display: inline-block; }
+.meter { position: relative; height: 16px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); margin-top: 16px; }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: var(--bar); min-width: 0; }
+.meter.busy i { background: var(--bar-now); }
+.meter b { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -2px; background: var(--ink); border-radius: 2px; }
+.meter-cap { display: flex; justify-content: space-between; gap: 12px; font-size: 16px; color: var(--ink-2); margin-top: 6px; }
+.load-day h3 { font-size: 18px; font-weight: 700; }
+.load-day .sum { font-size: 16px; color: var(--ink-2); margin: 2px 0 8px; }
+.load-day .sum i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin: 0 6px 0 2px; }
+.load-chart svg { display: block; width: 100%; overflow: visible; }
+.load-chart text { font-size: 14px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.load-chart .g { stroke: var(--grid); } .load-chart .ax { stroke: var(--axis); }
+.load-chart .a { fill: var(--bar); } .load-chart .b { fill: var(--bar-now); }
+.load-chart .nowband { fill: var(--wash); }
+@media (max-width: 1099px) { .load-body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .state { font-size: 26px; } .load-figs dd { font-size: 22px; } .load-figs > div { padding: 8px 10px; } }
+@supports not (grid-template-rows: subgrid) {
+  @media (min-width: 1100px) { .fail { min-height: 48px; } }
+}
+@media (max-width: 1099px) { .cards { grid-template-columns: minmax(0, 1fr); } .hw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .top-in { padding: 14px 16px; gap: 12px; } .rule { display: none; } .logo { height: 30px; }
+  .stamp { margin-left: 0; text-align: left; width: 100%; }
+  main { padding: 16px 16px 32px; } .alert, footer { padding-left: 16px; padding-right: 16px; }
+  .card { padding: 20px 18px 18px; } .seg button { padding: 8px 22px; }
+  .hw { padding: 16px 16px 18px; } .hw-grid { grid-template-columns: minmax(0, 1fr); }
+  thead tr.group th { text-align: left; }   /* the model name stays in view above its first column */
+  .wd { display: none; } .sofar { display: block; }   /* a narrow first column in the table: no weekday, "(so far)" on its own line */
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <img class="logo" data-testid="logo" src="__LOGO_DATA_URI__" alt="TechNexion" width="281" height="38">
+    <span class="rule" aria-hidden="true"></span>
+    <div class="title">
+      <h1>LLM Service Usage</h1>
+      <p id="subtitle"></p>
+    </div>
+    <div class="stamp">
+      <div class="when" id="updated" data-testid="updated"></div>
+      <div class="how" id="how"></div>
+    </div>
+  </div>
+</header>
+<div id="banner" data-testid="banner" class="banner" hidden></div>
+<div id="alerts" aria-live="polite"></div>
+<main>
+  <div class="sec-head">
+    <h2>Requests</h2>
+    <div class="seg" role="group" aria-label="Group by">
+      <button type="button" data-g="day" data-testid="toggle-day" aria-pressed="true">Daily</button>
+      <button type="button" data-g="weekly" data-testid="toggle-weekly" aria-pressed="false">Weekly</button>
+    </div>
+    <div class="engines" id="engines"></div>
+    <p class="hint" id="hint"></p>
+  </div>
+  <section class="cards" id="cards" aria-label="Requests per model"></section>
+  <section class="hw load" id="load" data-testid="load" aria-labelledby="load-title" hidden>
+    <div class="hw-head"><h2 id="load-title">Server now</h2>
+      <div class="side"><p id="load-sub" data-testid="load-sub"></p>
+        <div class="seg small" role="group" aria-label="Trend lines show" id="range" hidden>
+          <button type="button" data-r="h1" data-testid="range-h1" aria-pressed="true">1 hour</button>
+          <button type="button" data-r="h24" data-testid="range-h24" aria-pressed="false">24 hours</button>
+        </div></div></div>
+    <div id="res" data-testid="res" hidden></div>
+    <div id="load-list"></div>
+  </section>
+  <details class="panel" id="temps" data-testid="temps" hidden>
+    <summary>Temperature history<small id="temps-sub" data-testid="temps-sub"></small></summary>
+    <div class="body"><dl class="hw-grid" id="temps-grid"></dl></div>
+  </details>
+  <details class="panel" id="hw" data-testid="hw" hidden>
+    <summary>Server hardware<small id="hw-sub" data-testid="hw-sub"></small></summary>
+    <div class="body"><dl class="hw-grid" id="hw-grid"></dl></div>
+  </details>
+  <details class="panel" id="detail">
+    <summary id="table-title">Table</summary>
+    <div class="body"><div class="scroll"><table id="table" data-testid="table"></table></div></div>
+  </details>
+  <details class="panel">
+    <summary>How the numbers are counted</summary>
+    <div class="body notes">
+      <ul>
+        <li>The large number and the bars count completed requests only. Requests that did not complete are listed under the large number and in the "Not completed" column of the table. Hover over a bar, or over a number in that column, to see the classes.</li>
+        <li>A request that did not complete falls into one of four classes. Server error: the service itself failed. Only this class is marked with a warning triangle. Client cancelled: the client disconnected before the answer arrived. Unauthorized: the API key was missing or wrong. Other: every other response code, usually a problem with the request itself, such as a wrong format or too many requests. When only the last three classes occur, the line is marked with an information sign (i).</li>
+        <li>Qwen on llama.cpp: each answer the model finishes counts as one request. Ask AI, Open WebUI and API scripts are all included, and so are background requests such as the chat titles that Open WebUI generates by itself. The service log holds no source address, so these cannot be counted separately.</li>
+        <li>Qwen on vLLM: each HTTP response to a chat or completion request counts as one request. Completed means HTTP 2xx. The other classes correspond to 5xx, to 401 and 403, and to all other codes. A stream that the client leaves early still counts as completed, because the vLLM log does not show it. Health checks, model lists and metrics reads are not counted.</li>
+        <li>Tokens: llama.cpp logs the tokens of every request. vLLM logs only its throughput every 10 seconds, so the token numbers for vLLM are estimated from those lines and include requests that did not complete. On both engines, input tokens that were served from the prompt cache are not included.</li>
+        <li id="engine-note" hidden>The engine of a request is the engine of the container whose log it was read from. The card shows the engine that was running at the last read, and its numbers are the sum of all engines. In the charts, the plain part of a bar is the part served by the engine running now, and the hatched part is the part served by another engine.</li>
+        <li>Speech recognition: only <code>POST /v1/audio/transcriptions</code> requests to the speech-recognition gateway are counted. Completed means HTTP 2xx. The four classes above correspond, in order, to 5xx, 499, 401 and 403, and all other codes.</li>
+        <li>Days are cut at 00:00 Taiwan time (UTC+8). Weeks start on Monday. The numbers for today and for this week are still counting.</li>
+        <li>"Last hour" is the number of requests completed in the 60 minutes before the last update. "Peak day" and "Peak week" are the highest day or week inside the chart (30 days or 12 weeks). Earlier numbers are in the table.</li>
+        <li id="load-note" hidden>Server load is read from the log of the running Qwen engine, apart from the request counts and more often. No request is sent to the model. Idle: no request in progress and none answered in the last 10 seconds. Active: at least one request in progress, or answered in the last 10 seconds. Busy: the context memory held by all requests has reached <span id="load-note-busy"></span> tokens, or a request is waiting for a free place. Offline: the Qwen container is not running. No current reading: the last read failed or is too old to show. vLLM writes its load every 10 seconds, so a peak shorter than that can be missed, and the state shown can be up to about a minute old. The chart of today counts 10 seconds for each such line. On llama.cpp the log shows only how many of its slots are in use: busy then means every slot is in use, and the context in use and the chart of today are not available. The context memory figure is what the engine holds for the requests in progress, not the length of their prompts: in a test on Nov 22, 2026 each request in progress held at least about 15,000 tokens of it, and the engine made new long requests wait once about 78% was held.</li>
+        <li id="res-note" hidden>The CPU, GPU, memory and SSD figures are read from the server together with the server load, with read-only commands: the kernel's counters, the free space of the root file system and the graphics driver's query. CPU and SSD activity are the average over the time since the read before, about <span id="res-note-s"></span>; a short peak inside that time shows only as a higher average. A CPU thread counts as in use from 50%. GPU load is the driver's reading at the moment of the read, so a short burst between two reads can be missed. Memory in use is the total minus what Linux reports as available, so the file cache is not counted as used. SSD space is that of the root file system; SSD activity is the share of time the drive was handling at least one request. Each point of a 24-hour line is the average of 5 minutes.</li>
+        <li id="temps-note" hidden>The temperature section is read from the server at every update with two read-only commands: the graphics driver's temperature query and the CPU sensor file. Each point is the reading at that moment. A peak between two updates is not seen. The dashed line marks the level from which a reading is shown as high.</li>
+        <li id="hw-note" hidden>The hardware section is read from the server with read-only commands: once a day, and again within about a minute after the server was restarted or shows a different amount of memory, number of graphics cards, CPU threads or disk size. The clock figures are the upper limits that the graphics driver reports for each card. They are not the speed the cards are running at, and they are not NVIDIA's rated clock. The driver does not report the VRAM type, so that one item comes from NVIDIA's published specification for the GPU model. The VRAM data rate is twice the memory clock that the driver reports.</li>
+        <li id="since-note"></li>
+      </ul>
+    </div>
+  </details>
+</main>
+<footer id="foot"></footer>
+<div class="tooltip" id="tip" role="status"></div>
+<script>
+let D = /*__DATA__*/null;
+const NF = new Intl.NumberFormat("en-US");
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const SHOW = { day: 30, weekly: 12 };   // periods drawn in the charts; the table lists everything
+const UNIT = { day: "day", weekly: "week" };
+let gran = "day";
+try { gran = localStorage.getItem("usage-gran") === "weekly" ? "weekly" : "day"; } catch (e) {}
+const QS = new URLSearchParams(location.search);
+const qg = QS.get("g"); if (qg === "day" || qg === "weekly") gran = qg;                                    // ?g=weekly
+const qt = QS.get("theme"); if (qt === "dark" || qt === "light") document.documentElement.dataset.theme = qt;   // ?theme=dark
+
+const engSel = {};   // service id -> the one engine shown; absent = all engines. ?engine=vLLM selects it in the address
+const ZERO = { n: 0, fail: {}, tin: 0, tout: 0 };
+function loadEngines() {
+  for (const s of D.services) {
+    const v = QS.get("engine");   // no switch on the page: the engine shown is the one that is running
+    if (s.engines && s.engines.includes(v)) engSel[s.id] = v; else delete engSel[s.id];
+  }
+}
+const pick = (s, b) => { const e = engSel[s.id]; return !b || !e ? b : (b.eng && b.eng[e]) || ZERO; };
+const rows = (g, s) => D[g].data[s.id].map(b => pick(s, b));
+// the engines drawn hatched: every engine except the one running now (or except the first one when none is running)
+const side = s => s.engines.includes(s.engine_now) ? s.engines.filter(e => e !== s.engine_now) : s.engines.slice(1);
+const others = (s, b) => !s.engines || engSel[s.id] || !b || !b.eng ? 0 : side(s).reduce((a, e) => a + (b.eng[e] ? b.eng[e].n : 0), 0);
+
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === "class" ? n.className = v : n.setAttribute(k, v);
+  for (const k of kids) if (k != null) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return n;
+};
+const svgEl = (tag, attrs = {}) => {
+  const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+};
+const icon = ok => {   // check mark (true), warning triangle (false) or a neutral "i" ("info"); colour comes from the parent
+  const s = svgEl("svg", { width: 18, height: 18, viewBox: "0 0 20 20", fill: "currentColor", "aria-hidden": "true" });
+  s.append(svgEl("path", { "fill-rule": "evenodd", d: ok === "info"
+    ? "M10 1a9 9 0 100 18 9 9 0 000-18zm0 4.1a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5zM10 9a1 1 0 011 1v4.6a1 1 0 01-2 0V10a1 1 0 011-1z"
+    : ok
+    ? "M10 1a9 9 0 100 18 9 9 0 000-18zm4.3 6.7l-5 5.2a1 1 0 01-1.4 0L5.7 10.6a1 1 0 011.4-1.4l1.5 1.5 4.3-4.4a1 1 0 011.4 1.4z"
+    : "M10 1.5a1.2 1.2 0 011 .6l8 14a1.2 1.2 0 01-1 1.8H2a1.2 1.2 0 01-1-1.8l8-14a1.2 1.2 0 011-.6zm0 5a1 1 0 00-1 1v4a1 1 0 002 0v-4a1 1 0 00-1-1zm0 7.3a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2z" }));
+  return s;
+};
+const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const md = s => { const d = parse(s); return `${MON[d.getMonth()]} ${d.getDate()}`; };                       // "Nov 19"
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const stamp = s => `${md(s.slice(0, 10))}, ${s.slice(11, 16)}`;                                                // "2026-11-19 21:48" -> "Nov 19, 21:48"
+const weekSpan = k => { const e = addDays(k, 6); return `${md(k)} – ${parse(k).getMonth() === parse(e).getMonth() ? parse(e).getDate() : md(e)}`; };   // "Nov 16 – 22"
+const count = (n, word) => `${NF.format(n)} ${word}${n === 1 ? "" : "s"}`;
+const compact = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : NF.format(n);
+const failTotal = b => Object.values(b.fail).reduce((a, x) => a + x, 0);
+const FAIL_NAME = { cancelled: "client cancelled", unauthorized: "unauthorized", error: "server error", other: "other" };
+const FAIL_ORDER = ["error", "cancelled", "unauthorized", "other"];
+const failParts = b => Object.entries(b.fail).sort((x, y) => FAIL_ORDER.indexOf(x[0]) - FAIL_ORDER.indexOf(y[0]))
+  .map(([k, v]) => `${FAIL_NAME[k] || k} ${NF.format(v)}`);
+const failList = b => failParts(b).join(", ");
+const periodLabel = (g, k) => g === "day" ? `${WD[parse(k).getDay()]}, ${md(k)}` : weekSpan(k);
+const isCurrent = (g, k) => k === (g === "day" ? D.today : D.week);
+const fmt = b => b ? NF.format(b.n) : "—";
+const at = (g, s, k) => { const i = D[g].keys.indexOf(k); return i < 0 ? null : pick(s, D[g].data[s.id][i]); };
+const deg = v => (Number.isInteger(v) ? v : v.toFixed(1)) + " \u00b0C";
+const clock = t => new Date(t * 1000).toLocaleString("en-GB", { timeZone: "Asia/Taipei", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+const minutes = s => s % 60 ? `${s} seconds` : s === 60 ? "minute" : `${s / 60} minutes`;   // reads after "every"
+const oclock = h => String(h).padStart(2, "0") + ":00";
+
+function niceScale(v) {   // whole-number ticks: step from 1/2/5 x 10^k, at most 5 intervals
+  let step = 1;
+  if (v > 5) { const raw = v / 5, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+               step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+  const ticks = Math.max(Math.ceil(v / step), v <= 5 ? 4 : 1);
+  return { max: ticks * step, ticks };
+}
+
+function renderHeader() {
+  document.getElementById("subtitle").textContent = D.services.map(s => s.label).join(" · ");
+  document.getElementById("updated").textContent = `Updated ${stamp(D.generated)} (Taiwan time)`;
+  const iv = D.intervals;   // set when the collector reads less often at night; interval_s is the one in force now
+  document.getElementById("how").textContent =
+    `Updates every ${minutes(D.interval_s)}${iv ? (D.interval_s === iv.day_s ? " (daytime)" : " (night)") : ""} · Source: ${D.source.label}`;
+  const b = document.getElementById("banner"); b.hidden = !D.banner; b.textContent = D.banner || "";
+  document.title = (D.banner ? "[SIMULATION] " : "") + "LLM Service Usage · TechNexion";
+  document.getElementById("since-note").textContent = "Data starts: " + D.services.map(s =>
+    `${s.label} ${s.since ? `${md(s.since)}, ${s.since.slice(0, 4)}` : "no data yet"}`).join("; ") + ". Earlier logs were removed with the old containers and cannot be recovered.";
+  document.getElementById("foot").textContent =
+    `Counted from the service logs on ${D.source.label}. ` + (iv
+      ? `The collector reads only the new log lines: every ${minutes(iv.day_s)} from ${oclock(iv.day_from)} to ${oclock(iv.day_to)}, and every ${minutes(iv.night_s)} at night (Taiwan time).`
+      : `Every ${minutes(D.interval_s)} the collector reads only the new log lines.`) + " It never sends a request to the models.";
+}
+
+function renderAlerts() {
+  const box = document.getElementById("alerts"), out = [];
+  const age = Math.round(Date.now() / 1000 - D.generated_epoch), limit = 3 * D.interval_s + 60;
+  if (!D.source.ok) out.push(["alert-source",
+    `Cannot get new data from ${D.source.label}. The numbers shown are from ${D.source.last_ok ? stamp(D.source.last_ok) : "an earlier read"}. Missing requests are added automatically once the connection is back.`]);
+  if (age > limit) out.push(["alert-stale",
+    `This page has not been updated for ${count(Math.round(age / 60), "minute")}. The collector may have stopped. The numbers are from ${stamp(D.generated)}.`]);
+  document.body.classList.toggle("old", out.length > 0);
+  box.replaceChildren(...out.map(([id, text]) => el("div", { class: "alert", role: "alert", "data-testid": id }, el("div", {}, icon(false), el("span", {}, text)))));
+}
+
+function stats(s) {   // the four supporting numbers under the headline
+  const d = rows(gran, s), keys = D[gran].keys;
+  const done = d.slice(0, -1).filter(Boolean);                 // finished periods with records
+  const recent = d.slice(0, -1).slice(gran === "day" ? -7 : -4).filter(Boolean);
+  const avg = recent.length ? Math.round(recent.reduce((a, b) => a + b.n, 0) / recent.length) : null;
+  let peak = null;
+  d.slice(-SHOW[gran]).forEach((b, i, arr) => { if (b && (!peak || b.n > peak.b.n)) peak = { b, k: keys[keys.length - arr.length + i] }; });
+  const prevKey = gran === "day" ? addDays(D.today, -1) : addDays(D.week, -7);
+  const other = gran === "day" ? at("weekly", s, D.week) : at("day", s, D.today);
+  return [
+    [gran === "day" ? "Yesterday" : "Last week", fmt(at(gran, s, prevKey)), gran === "day" ? md(prevKey) : "from " + md(prevKey), "prev"],
+    [gran === "day" ? "This week" : "Today", fmt(other), gran === "day" ? "from " + md(D.week) : md(D.today), "other"],
+    [gran === "day" ? "Daily avg" : "Weekly avg", avg == null ? "—" : NF.format(avg), recent.length ? "last " + count(recent.length, UNIT[gran]) : null, "avg"],
+    [gran === "day" ? "Peak day" : "Peak week", peak && peak.b.n ? NF.format(peak.b.n) : "—", peak && peak.b.n ? (gran === "day" ? md(peak.k) : "from " + md(peak.k)) : null, "peak"],
+  ];
+}
+
+function renderCards() {
+  const box = document.getElementById("cards"); box.replaceChildren();
+  const curKey = gran === "day" ? D.today : D.week, word = gran === "day" ? "today" : "this week";
+  const mixed = D.services.filter(s => s.engines && !engSel[s.id]);
+  document.getElementById("hint").replaceChildren(el("i", { class: "sw-now" }), `Orange bar: ${word}, still counting`,
+    ...mixed.flatMap(s => [" · ", el("i", { class: "sw-hatch" }), (s.engines.includes(s.engine_now) ? `Hatched part: requests served by ${side(s).join(", ")} before the switch to ${s.engine_now}` : `Hatched part: ${s.label} on ${side(s).join(", ")}`)]));
+  for (const s of D.services) {
+    const cur = at(gran, s, curKey), sel = engSel[s.id], hour = sel ? (s.last_hour_by || {})[sel] || 0 : s.last_hour, holder = el("div", { class: "chart", "data-testid": `chart-${s.id}` });
+    holder._svc = s;
+    const live = el("p", { class: "live" + (hour ? "" : " idle") }, el("span", { class: "dot" }), "Last hour: ", el("b", { class: "num" }, NF.format(hour)));
+    const fails = cur ? failTotal(cur) : 0;
+    const foot = !cur ? el("p", { class: "fail", "data-testid": `fail-${s.id}` }, "No records yet")
+      : fails ? el("p", { class: "fail " + (cur.fail.error ? "warn" : "note"), "data-testid": `fail-${s.id}` },   // only a server error is a warning
+          icon(cur.fail.error ? false : "info"),
+          el("span", {}, `${NF.format(fails)} did not complete ${word}:`,   // each class stays in one piece; the line may break between them
+            ...failParts(cur).flatMap((t, i, a) => [" ", el("span", { class: "nw" }, t + (i < a.length - 1 ? "," : ""))])))
+      : el("p", { class: "fail ok", "data-testid": `fail-${s.id}` }, icon(true), cur.n ? `All requests completed ${word}` : `No requests yet ${word}`);
+    box.append(el("article", { class: "card", "data-testid": `card-${s.id}` },
+      el("div", {}, el("div", { class: "card-head" }, el("h2", { class: "model" }, s.label), live),
+        el("p", { class: "role", "data-testid": `engine-now-${s.id}` }, `${s.role} · port ${s.port}` + (s.engines ? ` · ${s.engine_now || "not running"}` : ""))),
+      el("div", { class: "hero" },
+        el("p", { class: "hero-label" }, `Requests completed ${word}` + (sel ? ` on ${sel}` : "")),
+        el("p", { class: "hero-value num", "data-testid": `kpi-main-${s.id}` }, fmt(cur))),
+      foot,
+      el("dl", { class: "stats" }, ...stats(s).map(([k, v, note, id]) =>
+        el("div", {}, el("dt", {}, k), el("dd", { class: "num", "data-testid": `kpi-${id}-${s.id}` }, v), el("dd", { class: "note" }, note || "\u00a0")))),
+      el("p", { class: "caption" }, `Completed requests per ${UNIT[gran]} · last ${count(Math.min(SHOW[gran], D[gran].keys.length), UNIT[gran])}`),
+      holder));
+  }
+  drawAll();
+}
+
+const tip = document.getElementById("tip");
+function showTip(evt, s, k, b) {
+  tip.replaceChildren(
+    el("div", { class: "k" }, periodLabel(gran, k) + (isCurrent(gran, k) ? ` · up to ${D.generated.slice(11)}` : "")),
+    el("div", {}, el("span", { class: "v num" }, b ? `${NF.format(b.n)} completed` : "No records"), " ", el("span", { class: "k" }, s.label)));
+  if (b && b.eng && !engSel[s.id]) tip.append(el("div", { class: "k" }, s.engines.map(e => `${e} ${NF.format(b.eng[e] ? b.eng[e].n : 0)}`).join(" · ")));
+  if (b && s.tokens) tip.append(el("div", { class: "k" }, `Input ${compact(b.tin)} · output ${compact(b.tout)} tokens`));
+  if (b && failTotal(b)) tip.append(el("div", { class: "k" }, `Not completed: ${NF.format(failTotal(b))} (${failList(b)})`));
+  placeTip(evt);
+}
+function placeTip(evt) {
+  tip.style.display = "block";
+  const r = tip.getBoundingClientRect();
+  let x = evt.clientX + 14, y = evt.clientY - r.height - 14;
+  if (x + r.width > innerWidth - 8) x = evt.clientX - r.width - 14;
+  if (y < 8) y = evt.clientY + 18;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+
+function drawChart(holder, s) {
+  const keys = D[gran].keys.slice(-SHOW[gran]), data = rows(gran, s).slice(-SHOW[gran]), hatch = "hatch-" + s.id;
+  const W = Math.max(holder.clientWidth, 260), H = W < 360 ? 200 : 230, m = { l: 50, r: 6, t: 28, b: 30 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b, n = keys.length, slot = pw / n;
+  const bw = Math.max(3, Math.min(40, slot - Math.max(2, slot * .22)));
+  const { max, ticks } = niceScale(Math.max(0, ...data.map(b => b ? b.n : 0)));
+  const y = v => m.t + ph - (v / max) * ph;
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img",
+    "aria-label": `${s.label}: bar chart of completed requests per ${UNIT[gran]}. The values are in the table below.` });
+  for (let i = 0; i <= ticks; i++) {   // hairline grid + y ticks
+    const v = max / ticks * i, yy = Math.round(y(v)) + .5;
+    svg.append(svgEl("line", { x1: m.l, x2: W - m.r, y1: yy, y2: yy, stroke: i ? "var(--grid)" : "var(--axis)", "stroke-width": 1 }));
+    const t = svgEl("text", { x: m.l - 8, y: yy + 5, "text-anchor": "end" }); t.textContent = compact(v); svg.append(t);
+  }
+  const defs = svgEl("defs"), pat = svgEl("pattern", { id: hatch, patternUnits: "userSpaceOnUse", width: 6, height: 6, patternTransform: "rotate(45)" });
+  pat.append(svgEl("rect", { width: 2.5, height: 6, fill: "var(--surface)", "fill-opacity": .7 })); defs.append(pat); svg.append(defs);
+  const firstData = data.findIndex(b => b);
+  if (firstData !== 0) {   // period before this service's logs exist
+    const end = firstData < 0 ? n : firstData;
+    svg.append(svgEl("rect", { x: m.l, y: m.t, width: end * slot, height: ph, fill: "var(--wash)" }));
+    if (end * slot > 92) { const t = svgEl("text", { x: m.l + end * slot / 2, y: m.t + ph / 2 + 5, "text-anchor": "middle" }); t.textContent = "No records"; svg.append(t); }
+  }
+  const every = Math.ceil(60 / slot);
+  let lastLabel = -1e9;
+  keys.forEach((k, i) => {
+    const cx = m.l + slot * i + slot / 2;
+    const want = gran === "day" ? parse(k).getDay() === 1 : (n - 1 - i) % every === 0;
+    if (want && cx - lastLabel >= 58 && cx > m.l + 16 && cx < W - 26) {   // "Nov 16" is about 50 px wide
+      const t = svgEl("text", { x: cx, y: H - 8, "text-anchor": "middle" }); t.textContent = md(k); svg.append(t); lastLabel = cx;
+    }
+    const b = data[i];
+    const hit = svgEl("rect", { class: "bar-hit", x: m.l + slot * i, y: m.t, width: slot, height: ph });
+    hit.addEventListener("pointermove", e => showTip(e, s, k, b));
+    hit.addEventListener("pointerleave", hideTip);
+    svg.append(hit);
+    const h = b ? Math.max(b.n ? 2 : 0, y(0) - y(b.n)) : 0, x0 = cx - bw / 2, yb = m.t + ph, r = Math.min(4, h, bw / 2);
+    svg.append(svgEl("path", { class: "bar", fill: isCurrent(gran, k) ? "var(--bar-now)" : "var(--bar)", "pointer-events": "none",
+      d: h ? `M${x0},${yb}V${yb - h + r}Q${x0},${yb - h} ${x0 + r},${yb - h}H${x0 + bw - r}Q${x0 + bw},${yb - h} ${x0 + bw},${yb - h + r}V${yb}Z` : "" }));
+    const part = others(s, b);   // the share of the other engine: the top of the bar, hatched, with a gap under it
+    if (h && part) {
+      const hp = Math.min(h, Math.max(3, h * part / b.n)), top = yb - h, rr = Math.min(r, hp);
+      svg.append(svgEl("path", { fill: `url(#${hatch})`, "pointer-events": "none",
+        d: `M${x0},${top + hp}V${top + rr}Q${x0},${top} ${x0 + rr},${top}H${x0 + bw - rr}Q${x0 + bw},${top} ${x0 + bw},${top + rr}V${top + hp}Z` }));
+      if (hp < h - 2) svg.append(svgEl("rect", { x: x0, y: top + hp - 1, width: bw, height: 2, fill: "var(--surface)", "pointer-events": "none" }));
+    }
+  });
+  const li = n - 1;   // label only the current period's value
+  if (data[li]) {
+    // The label is right-aligned on the current bar and reaches left over its neighbours: sit it above the tallest bar it covers.
+    const txt = NF.format(data[li].n), right = m.l + slot * li + slot / 2 + bw / 2, left = right - txt.length * 9.8 - 4;
+    let top = y(data[li].n);
+    for (let i = li - 1; i >= 0 && m.l + slot * i + slot / 2 + bw / 2 > left; i--) if (data[i]) top = Math.min(top, y(data[i].n));
+    const t = svgEl("text", { class: "value-label", x: right, y: top - 7, "text-anchor": "end" });
+    t.textContent = txt; svg.append(t);
+  }
+  holder.replaceChildren(svg);
+}
+const fitStats = () => {   // a long number must not spill out of its tile: one smaller size for every tile
+  const root = document.documentElement, dds = [...document.querySelectorAll(".stats dd.num")];
+  root.style.removeProperty("--stat-size");
+  const over = Math.max(1, ...dds.map(d => d.scrollWidth / Math.max(1, d.clientWidth)));
+  if (over > 1) root.style.setProperty("--stat-size", Math.max(18, Math.floor(28 / over)) + "px");
+};
+const drawAll = () => { fitStats(); document.querySelectorAll(".chart").forEach(h => drawChart(h, h._svc)); };
+
+function renderTable() {
+  document.getElementById("table-title").textContent = gran === "day" ? "Daily table" : "Weekly table (Monday to Sunday)";
+  const keys = D[gran].keys, t = document.getElementById("table"); t.replaceChildren();
+  const cols = D.services.flatMap(s => s.tokens
+    ? [[s, "Completed", b => b.n], [s, "Not completed", failTotal], [s, "Input tokens", b => b.tin], [s, "Output tokens", b => b.tout]]
+    : [[s, "Completed", b => b.n], [s, "Not completed", failTotal]]);
+  const groups = el("tr", { class: "group" }, el("th", { rowspan: 2, class: "c-date" }, gran === "day" ? "Date" : "Week"));
+  for (const s of D.services) groups.append(el("th", { colspan: s.tokens ? 4 : 2 }, s.label + (engSel[s.id] ? ` on ${engSel[s.id]}` : "")));
+  t.append(el("thead", {}, groups, el("tr", {}, ...cols.map(c => el("th", {}, c[1])))));
+  const tb = el("tbody"), sum = cols.map(() => 0), seen = cols.map(() => false);
+  for (let i = keys.length - 1; i >= 0; i--) {
+    const k = keys[i], tr = el("tr", {}, el("td", { class: "c-date" },
+      gran === "day" ? el("span", { class: "wd" }, WD[parse(k).getDay()] + ", ") : null, gran === "day" ? md(k) : weekSpan(k),
+      isCurrent(gran, k) ? el("span", { class: "sofar" }, " (so far)") : null));
+    cols.forEach(([s, , f], j) => {
+      const b = pick(s, D[gran].data[s.id][i]);
+      if (b) { sum[j] += f(b); seen[j] = true; }
+      const td = b ? el("td", {}, NF.format(f(b))) : el("td", { class: "na" }, "—");
+      if (b && f === failTotal && f(b)) td.title = failList(b);
+      tr.append(td);
+    });
+    tb.append(tr);
+  }
+  t.append(tb, el("tfoot", {}, el("tr", {}, el("td", { class: "c-date" }, "Total"), ...sum.map((v, j) => el("td", {}, seen[j] ? NF.format(v) : "—")))));
+}
+
+function renderHardware() {   // what the LLM server is built from; absent in the data = no section
+  const hw = D.hardware, box = document.getElementById("hw"), none = !(hw && hw.items && hw.items.length);
+  box.hidden = none; document.getElementById("hw-note").hidden = none;
+  if (none) return;
+  document.getElementById("hw-sub").textContent = hw.sample
+    ? "Sample data for testing: a saved answer, not read from a live server"
+    : `Read on ${stamp(hw.read)} · checked once a day and after each server restart`;
+  document.getElementById("hw-grid").replaceChildren(...hw.items.map(it =>
+    el("div", { class: "hw-tile", "data-testid": `hw-${it.id}` }, el("dt", {}, it.label), el("dd", { class: "hw-value" }, it.value),
+      ...it.details.map(t => el("dd", { class: "hw-detail" }, t)))));
+}
+
+function renderTemps() {   // one tile per sensor: the last reading, the range and a line of the last hours; absent in the data = no section
+  const t = D.temps, box = document.getElementById("temps"), none = !(t && t.items && t.items.length);
+  box.hidden = none; document.getElementById("temps-note").hidden = none;
+  if (none) return;
+  document.getElementById("temps-sub").textContent = `Last ${t.hours} hours · one reading at every update of the request counts`;
+  const all = t.items.flatMap(it => it.points.map(p => p[1]));
+  const lo = Math.floor((Math.min(30, ...all) - 2) / 10) * 10, hi = Math.ceil((Math.max(90, ...all) + 2) / 10) * 10;   // one scale for every tile
+  const t1 = t.read_epoch, t0 = t1 - t.hours * 3600, W = 320, H = 72, m = { l: 26, r: 8, t: 6, b: 6 };
+  const x = v => m.l + (v - t0) / (t1 - t0) * (W - m.l - m.r), y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+  document.getElementById("temps-grid").replaceChildren(...t.items.map(it => {
+    const svg = svgEl("svg", { class: "spark", viewBox: `0 0 ${W} ${H}`, role: "img",
+      "aria-label": `${it.label}: temperature over the last ${t.hours} hours, ${deg(it.lo)} to ${deg(it.hi)}` });
+    for (const v of [lo, hi]) { const tx = svgEl("text", { x: m.l - 6, y: y(v) + (v === lo ? 0 : 8), "text-anchor": "end" }); tx.textContent = v; svg.append(tx); }
+    svg.append(svgEl("line", { class: "base", x1: m.l, x2: W - m.r, y1: y(lo), y2: y(lo) }));
+    if (it.warn && it.warn < hi) svg.append(svgEl("line", { class: "limit", x1: m.l, x2: W - m.r, y1: y(it.warn), y2: y(it.warn) }));
+    const pts = it.points.filter(p => p[0] >= t0);
+    if (pts.length > 1) svg.append(svgEl("path", { class: "line", d: pts.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}` ).join("") }));
+    const dot = svgEl("circle", { class: "dot", r: 4, cx: x(pts[pts.length - 1][0]), cy: y(pts[pts.length - 1][1]) }); svg.append(dot);
+    const hit = svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: "transparent" }); svg.append(hit);
+    hit.addEventListener("pointermove", e => {
+      const r = svg.getBoundingClientRect(), tt = t0 + ((e.clientX - r.left) / r.width * W - m.l) / (W - m.l - m.r) * (t1 - t0);
+      const p = pts.reduce((a, b) => Math.abs(b[0] - tt) < Math.abs(a[0] - tt) ? b : a);
+      dot.setAttribute("cx", x(p[0])); dot.setAttribute("cy", y(p[1]));
+      tip.replaceChildren(el("div", { class: "k" }, clock(p[0])), el("div", {}, el("span", { class: "v num" }, deg(p[1])), " ", el("span", { class: "k" }, it.label)));
+      placeTip(e);
+    });
+    hit.addEventListener("pointerleave", () => { hideTip(); const p = pts[pts.length - 1]; dot.setAttribute("cx", x(p[0])); dot.setAttribute("cy", y(p[1])); });
+    const high = it.warn && it.now >= it.warn;
+    return el("div", { class: "hw-tile", "data-testid": `temp-${it.id}` }, el("dt", {}, it.label),
+      el("dd", { class: "hw-value temp-now" }, el("span", { class: "num" }, deg(it.now)), high ? el("span", { class: "high" }, icon(false), "High") : null),
+      el("dd", { class: "hw-detail" }, `Last ${t.hours} hours: ${deg(it.lo)} to ${deg(it.hi)} · ${count(pts.length, "reading")}`),
+      el("dd", { class: "hw-detail" }, `Highest on ${stamp(it.hi_at)}`),
+      el("dd", {}, svg));
+  }));
+}
+
+// ---- Server load: the state now comes from status.json (its own, faster read); today's hours come with the counts ----
+let ST = null;   // the last status.json
+const STATE = { idle: "Idle", active: "Active", busy: "Busy", offline: "Offline", unknown: "No current reading" };
+const kTok = n => n >= 1e4 ? Math.round(n / 1e3) + "K" : NF.format(n);
+const hm = sec => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : sec && m < 1 ? "under 1 min" : `${m} min`; };
+const liveSvcs = () => D.status_s ? D.services.filter(s => s.live) : [];
+const statusAge = () => ST ? Math.max(0, Math.round(Date.now() / 1000 - ST.epoch)) : null;
+const statusOld = () => !ST || statusAge() > 3 * (ST.interval_s || D.status_s) + 15;
+
+function loadNow(s) {   // the state, its reason, the figures and the context meter of one service
+  const v = statusOld() ? { state: "unknown" } : (ST.services || {})[s.id] || { state: "unknown" };
+  const kids = [el("p", { class: "state " + v.state, "data-testid": `state-${s.id}`, "data-state": v.state }, el("span", { class: "dot" }), STATE[v.state] || v.state)];
+  let why = "";
+  if (v.state === "unknown") why = ST ? `The last reading is ${hm(statusAge())} old` : "Waiting for the first reading";
+  else if (v.state === "offline") why = "The Qwen container is not running";
+  else if (v.state === "idle") why = "No request in progress";
+  else if (v.state === "busy") why = v.waiting ? `${count(v.waiting, "request")} waiting for a free place`
+    : v.slots ? "Every slot is in use" : `Context memory in use has reached ${kTok(v.busy_tokens)} tokens`;
+  else why = v.slots ? `${v.running} of ${v.slots} slots in use` : v.running ? `${count(v.running, "request")} in progress` : "Requests answered in the last 10 seconds";
+  kids.push(el("p", { class: "state-why", "data-testid": `state-why-${s.id}` }, why + (v.engine ? ` · ${v.engine}` : "")));
+  if (v.running != null) {
+    const figs = [["Running", NF.format(v.running), v.slots ? `of ${v.slots} slots` : ""]];
+    if (v.waiting != null) figs.push(["Waiting", NF.format(v.waiting), ""]);
+    if (v.ctx_total) figs.push(["Context memory", kTok(v.ctx_used), `of ${kTok(v.ctx_total)}`]);
+    kids.push(el("dl", { class: "load-figs" }, ...figs.map(([k, n, u]) => el("div", {}, el("dt", {}, k), el("dd", { class: "num" }, n, u ? " " : null, u ? el("small", {}, u) : null)))));
+    if (v.ctx_total) {
+      const pct = x => Math.max(0, Math.min(100, x / v.ctx_total * 100)).toFixed(1) + "%";
+      const m = el("div", { class: "meter" + (v.state === "busy" ? " busy" : ""), role: "img", "data-testid": `meter-${s.id}`,
+        "aria-label": `Context memory in use: ${NF.format(v.ctx_used)} of ${NF.format(v.ctx_total)} tokens. Busy from ${NF.format(v.busy_tokens)}.` }, el("i"), el("b"));
+      m.firstChild.style.width = pct(v.ctx_used); m.lastChild.style.left = pct(v.busy_tokens);
+      kids.push(m, el("p", { class: "meter-cap" }, el("span", {}, `${v.kv_pct.toFixed(1)}% of the context memory`), el("span", {}, `Busy from ${kTok(v.busy_tokens)}`)));
+    }
+  }
+  return el("div", { class: "load-now" }, ...kids);
+}
+
+function loadDay(s) {   // today by hour: minutes with requests in progress, the busy part on top
+  const hours = s.load_today;
+  if (!hours) return null;
+  const act = hours.reduce((a, h) => a + h[0], 0), busy = hours.reduce((a, h) => a + h[1], 0);
+  const holder = el("div", { class: "load-chart", "data-testid": `load-chart-${s.id}` });
+  holder._draw = () => {
+    const W = Math.max(280, holder.clientWidth), H = 150, m = { l: 34, r: 6, t: 8, b: 24 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img",
+      "aria-label": `${s.label} today by hour: ${hm(act + busy)} active, of which ${hm(busy)} busy` });
+    const y = v => m.t + ph - v / 60 * ph, slot = pw / 24, bw = Math.max(3, Math.min(26, slot - 4));
+    for (const v of [0, 30, 60]) {
+      svg.append(svgEl("line", { class: v ? "g" : "ax", x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }));
+      const t = svgEl("text", { x: m.l - 6, y: y(v) + 5, "text-anchor": "end" }); t.textContent = v; svg.append(t);
+    }
+    hours.forEach(([a, b], h) => {
+      const x0 = m.l + h * slot, cx = x0 + slot / 2, am = a / 60, bm = b / 60;
+      if (h === D.hour_now) svg.append(svgEl("rect", { class: "nowband", x: x0, y: m.t, width: slot, height: ph }));
+      if (h % (W < 520 ? 6 : 3) === 0) { const t = svgEl("text", { x: cx, y: H - 6, "text-anchor": "middle" }); t.textContent = String(h).padStart(2, "0"); svg.append(t); }
+      if (a) svg.append(svgEl("rect", { class: "a", x: cx - bw / 2, width: bw, y: y(am), height: Math.max(2, y(0) - y(am)), rx: 2 }));
+      if (b) svg.append(svgEl("rect", { class: "b", x: cx - bw / 2, width: bw, y: y(am + bm) - (a ? 2 : 0), height: Math.max(2, y(0) - y(bm)), rx: 2 }));
+      const hit = svgEl("rect", { x: x0, y: m.t, width: slot, height: ph + m.b, fill: "transparent" });
+      hit.addEventListener("pointermove", e => {
+        tip.replaceChildren(el("div", { class: "k" }, `Today ${oclock(h)} – ${oclock(h + 1)}` + (h === D.hour_now ? ` · up to ${D.generated.slice(11)}` : "")),
+          el("div", {}, el("span", { class: "v num" }, hm(a + b)), " ", el("span", { class: "k" }, "active")),
+          el("div", { class: "k" }, b ? `of which ${hm(b)} busy` : h > D.hour_now ? "Not reached yet" : "Never busy"));
+        placeTip(e);
+      });
+      hit.addEventListener("pointerleave", hideTip);
+      svg.append(hit);
+    });
+    holder.replaceChildren(svg);
+  };
+  return el("div", { class: "load-day" },
+    el("h3", {}, "Today by hour"),
+    el("p", { class: "sum", "data-testid": `load-sum-${s.id}` }, el("i", { class: "sw-bar" }), `Active ${hm(act + busy)}`, " · ",
+      el("i", { class: "sw-now" }), `of which busy ${hm(busy)}`, " · minutes per hour"),
+    holder);
+}
+
+// ---- Server now: CPU, GPU, memory and SSD from the same status.json ----
+let range = "h1";
+try { range = localStorage.getItem("usage-range") === "h24" ? "h24" : "h1"; } catch (e) {}
+const qr = QS.get("range"); if (qr === "h1" || qr === "h24") range = qr;   // ?range=h24
+const pc = v => v == null ? "\u2014" : (v >= 99.95 ? "100" : v >= 10 ? Math.round(v) : v.toFixed(1)) + "%";
+const gib = b => { const g = b / 2 ** 30; return (g >= 100 ? Math.round(g) : g.toFixed(1)) + " GiB"; };
+const bytes = b => b >= 1e12 ? (b / 1e12).toFixed(2) + " TB" : b >= 1e9 ? Math.round(b / 1e9) + " GB" : Math.round(b / 1e6) + " MB";
+const rate = b => b == null ? "\u2014" : b >= 1e9 ? (b / 1e9).toFixed(1) + " GB/s" : b >= 1e6 ? (b / 1e6).toFixed(1) + " MB/s" : Math.round(b / 1e3) + " kB/s";
+const RANGE = { h1: "last hour", h24: "last 24 hours" }, SHORT = { h1: "last hour", h24: "last 24 h" };
+
+function trend(vals, ser, label) {   // a line from 0 to 100% over the chosen time, with gaps where there was no reading
+  const n = vals.length, W = 250, H = 62, m = { l: 26, r: 8, t: 6, b: 6 }, t0 = ser.end - n * ser.step;
+  const x = i => m.l + (i + .5) / n * (W - m.l - m.r), y = v => m.t + (100 - v) / 100 * (H - m.t - m.b);
+  const have = vals.map((v, i) => [i, v]).filter(p => p[1] != null);
+  const svg = svgEl("svg", { class: "spark", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": have.length
+    ? `${label} over the ${RANGE[range]}: ${pc(Math.min(...have.map(p => p[1])))} to ${pc(Math.max(...have.map(p => p[1])))}` : `${label}: no readings in the ${RANGE[range]} yet` });
+  for (const v of [0, 100]) { const tx = svgEl("text", { x: m.l - 6, y: y(v) + (v ? 8 : 0), "text-anchor": "end" }); tx.textContent = v; svg.append(tx); }
+  svg.append(svgEl("line", { class: "base", x1: m.l, x2: W - m.r, y1: y(0), y2: y(0) }));
+  if (!have.length) return svg;
+  let runs = [], cur = null;
+  vals.forEach((v, i) => { if (v == null) cur = null; else { if (!cur) runs.push(cur = []); cur.push([i, v]); } });
+  for (const r of runs) {
+    const d = r.map((p, k) => `${k ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join("");
+    if (r.length > 1) {
+      svg.append(svgEl("path", { class: "area", d: `${d}L${x(r[r.length - 1][0]).toFixed(1)},${y(0)}L${x(r[0][0]).toFixed(1)},${y(0)}Z` }));
+      svg.append(svgEl("path", { class: "line", d }));
+    } else svg.append(svgEl("circle", { class: "dot", r: 2.5, cx: x(r[0][0]), cy: y(r[0][1]), "stroke-width": 0 }));
+  }
+  const last = have[have.length - 1], dot = svgEl("circle", { class: "dot", r: 4, cx: x(last[0]), cy: y(last[1]) }); svg.append(dot);
+  const hit = svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: "transparent" }); svg.append(hit);
+  hit.addEventListener("pointermove", e => {
+    const r = svg.getBoundingClientRect(), at = ((e.clientX - r.left) / r.width * W - m.l) / (W - m.l - m.r) * n - .5;
+    const p = have.reduce((a, b) => Math.abs(b[0] - at) < Math.abs(a[0] - at) ? b : a);
+    dot.setAttribute("cx", x(p[0])); dot.setAttribute("cy", y(p[1]));
+    const ts = t0 + (p[0] + 1) * ser.step;
+    tip.replaceChildren(el("div", { class: "k" }, clock(ts) + (ser.step >= 120 ? ` · average of ${minutes(ser.step)}` : "")),
+      el("div", {}, el("span", { class: "v num" }, pc(p[1])), " ", el("span", { class: "k" }, label)));
+    placeTip(e);
+  });
+  hit.addEventListener("pointerleave", () => { hideTip(); dot.setAttribute("cx", x(last[0])); dot.setAttribute("cy", y(last[1])); });
+  return svg;
+}
+const bar = (pct, hot) => { const m = el("div", { class: "meter" + (hot ? " busy" : "") }, el("i")); m.firstChild.style.width = Math.max(0, Math.min(100, pct || 0)).toFixed(1) + "%"; return m; };
+const peak = vals => { const v = vals.filter(x => x != null); return v.length ? `Peak ${pc(Math.max(...v))} \u00b7 ${SHORT[range]}` : `No readings yet \u00b7 ${SHORT[range]}`; };
+const high = () => el("span", { class: "high" }, icon(false), "High");
+
+function resTile(id, name, side, value, extra, details, line, ser, label, peakWord) {
+  return el("div", { class: "res-tile", "data-testid": `res-${id}` }, el("dt", {}, name, side ? el("small", {}, side) : null),
+    el("dd", { class: "res-value" }, el("span", { class: "num", "data-testid": `res-${id}-value` }, value), ...extra),
+    ...details.map(d => d instanceof Node ? el("dd", {}, d) : el("dd", { class: "res-detail" }, d)),
+    line ? el("dd", { class: "res-detail" }, peakWord ? peak(line).replace(/^Peak/, peakWord) : peak(line)) : null,
+    line ? el("dd", { class: "spark-box" }, trend(line, ser, label)) : null);
+}
+
+function renderRes() {
+  const box = document.getElementById("res"), seg = document.getElementById("range");
+  const on = !!D.resources && !!D.status_s;
+  document.getElementById("res-note").hidden = !on; box.hidden = !on; seg.hidden = !on;
+  if (!on) return;
+  document.getElementById("res-note-s").textContent = minutes(D.status_s);
+  seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.r === range)));
+  const R = statusOld() ? null : ST && ST.res;
+  if (!R || !R.now) {
+    box.replaceChildren(el("p", { class: "res-wait", "data-testid": "res-wait" }, !ST ? "Waiting for the first reading of CPU, GPU, memory and SSD"
+      : statusOld() ? "No current reading of CPU, GPU, memory and SSD" : "The server did not return CPU, GPU, memory and SSD figures in the last read"));
+    return;
+  }
+  const n = R.now, ser = R[range] || R.h1, tiles = [];
+  const temp = v => v == null ? null : deg(v);
+  tiles.push(resTile("cpu", "CPU", n.n_cpu ? `${n.n_cpu} threads` : "", pc(n.cpu), n.cpu == null ? [el("small", {}, "needs two reads")] : [],
+    [[n.load1 != null ? `Load average ${n.load1.toFixed(2)}` : null, temp(n.cpu_temp)].filter(Boolean).join(" \u00b7 ") || "\u00a0"], ser.cpu, ser, "CPU in use"));
+  n.gpus.forEach((g, k) => tiles.push(resTile("gpu" + g.i, "GPU " + g.i, [temp(g.temp), g.power != null ? Math.round(g.power) + " W" : null].filter(Boolean).join(" \u00b7 "),
+    pc(g.util), [], [g.vram_total ? `VRAM ${gib(g.vram_used * 2 ** 20).replace(" GiB", "")} of ${gib(g.vram_total * 2 ** 20)} (${pc(g.vram_pct)})` : "VRAM not reported",
+      g.vram_total ? bar(g.vram_pct) : null].filter(Boolean), ser.gpu[k] || [], ser, `GPU ${g.i} load`)));
+  if (n.mem) tiles.push(resTile("mem", "Memory (RAM)", "", pc(n.mem.pct), n.mem.pct >= 90 ? [high()] : [],
+    [`${gib(n.mem.used).replace(" GiB", "")} of ${gib(n.mem.total)} in use`, `${gib(n.mem.total - n.mem.used)} available`], ser.mem, ser, "Memory in use"));
+  if (n.disk) tiles.push(resTile("disk", "SSD", n.disk.dev || "", pc(n.disk.pct), [el("small", {}, "space used"), ...(n.disk.pct >= 90 ? [high()] : [])],
+    [`${bytes(n.disk.free)} free of ${bytes(n.disk.total)}`, bar(n.disk.pct, n.disk.pct >= 90),
+     n.disk.busy == null ? "Activity: needs two reads" : `Activity ${pc(n.disk.busy)} \u00b7 R ${rate(n.disk.read)} \u00b7 W ${rate(n.disk.write)}`], ser.disk, ser, "SSD activity", "Activity peak"));
+  const kids = [el("dl", { class: "res-grid" }, ...tiles)];
+  if (n.cores) {
+    const used = n.cores.filter(v => v >= 50).length, row = el("div", { class: "core-row", role: "img",
+      "aria-label": `CPU threads: ${used} of ${n.cores.length} in use at 50% or more. ` + n.cores.map((v, i) => `Thread ${i} ${pc(v)}`).join(", ") });
+    row.style.setProperty("--n", n.cores.length);
+    n.cores.forEach((v, i) => {
+      const c = el("div", { class: "core" + (v >= 90 ? " hot" : ""), "data-testid": `core-${i}` }, el("div", { class: "col" }, el("i")), String(i));
+      c.firstChild.firstChild.style.height = Math.max(v ? 3 : 0, v).toFixed(1) + "%";
+      c.addEventListener("pointermove", e => { tip.replaceChildren(el("div", { class: "k" }, `CPU thread ${i}`), el("div", {}, el("span", { class: "v num" }, pc(v)), " ", el("span", { class: "k" }, `in use, average of the last ${minutes(D.status_s)}`))); placeTip(e); });
+      c.addEventListener("pointerleave", hideTip);
+      row.append(c);
+    });
+    kids.push(el("div", { class: "cores", "data-testid": "cores" },
+      el("div", { class: "cores-head" }, el("span", {}, el("b", {}, "CPU threads"), ` \u00b7 share of time in use, each of ${n.cores.length}`),
+        el("span", { "data-testid": "cores-used" }, el("b", { class: "num" }, `${used} of ${n.cores.length}`), " in use (50% or more)")), row));
+  }
+  box.replaceChildren(...kids);
+}
+function setRange(r) { range = r; try { localStorage.setItem("usage-range", r); } catch (e) {} renderRes(); }
+document.querySelectorAll("button[data-r]").forEach(b => b.addEventListener("click", () => setRange(b.dataset.r)));
+
+function renderLoad() {
+  const list = liveSvcs(), box = document.getElementById("load");
+  box.hidden = !list.length; document.getElementById("load-note").hidden = !list.length;
+  if (!list.length) return;
+  document.getElementById("load-note-busy").textContent = NF.format(D.busy_tokens);
+  document.getElementById("load-title").textContent = "Server now \u00b7 " + D.source.label;
+  renderRes();
+  document.getElementById("load-list").replaceChildren(...list.map(s => el("div", { class: "load-split" },
+    el("h3", { class: "engine" }, `Model engine load \u00b7 ${s.label}`), el("div", { class: "load-body" }, loadNow(s), loadDay(s)))));
+  document.querySelectorAll(".load-chart").forEach(h => h._draw());
+  loadSub();
+}
+function loadSub() {
+  if (!D.status_s) return;
+  const a = statusAge();
+  document.getElementById("load-sub").textContent = (a == null ? "Not read yet" : `Read ${a < 90 ? a + " s" : hm(a)} ago`) + ` · every ${minutes(D.status_s)}`;
+}
+let stTimer = 0, stBusy = false, stOld = null;
+async function pollStatus() {
+  clearTimeout(stTimer);
+  if (!D.status_s || !liveSvcs().length) return;
+  if (!stBusy && !document.hidden) {
+    stBusy = true;
+    try {
+      const r = await fetch("status.json?t=" + Date.now(), { cache: "no-store" });
+      if (r.ok) { const j = await r.json(); if (!ST || j.epoch !== ST.epoch) { ST = j; renderLoad(); } }
+    } catch (e) {}
+    stBusy = false;
+  }
+  const due = ST ? (ST.epoch + ST.interval_s + 4) * 1000 - Date.now() : 0;   // just after the next read is due; a late read is asked for again soon
+  stTimer = setTimeout(pollStatus, Math.max(6000, Math.min((D.status_s + 10) * 1000, due)));
+}
+setInterval(() => {   // the age shown needs the clock; a reading that got too old turns into "No current reading"
+  if (document.hidden || !D.status_s) return;
+  if (statusOld() !== stOld) { stOld = statusOld(); renderLoad(); } else loadSub();
+}, 5000);
+
+function renderEngines() { document.getElementById("engine-note").hidden = !D.services.some(s => s.engines); }
+
+function renderAll() { loadEngines(); renderHeader(); renderAlerts(); renderEngines(); renderLoad(); renderCards(); renderTemps(); renderHardware(); renderTable(); }
+function setGran(g) {
+  gran = g;
+  try { localStorage.setItem("usage-gran", g); } catch (e) {}
+  document.querySelectorAll("button[data-g]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.g === g)));
+  renderCards(); renderTable();
+}
+document.querySelectorAll("button[data-g]").forEach(b => b.addEventListener("click", () => setGran(b.dataset.g)));
+let lastW = 0;
+new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if (w !== lastW) { lastW = w; requestAnimationFrame(() => { drawAll(); document.querySelectorAll(".load-chart").forEach(h => h._draw()); }); } })
+  .observe(document.getElementById("cards"));
+
+// New numbers without reloading the page, and without asking more often than the collector produces them:
+// one request just after each pass is due. A late pass is asked for again at most once a minute.
+let timer = 0, busy = false;
+const dueIn = () => (D.generated_epoch + D.interval_s + 10) * 1000 - Date.now();
+function schedule() {
+  const least = Math.max(15, Math.min(60, D.interval_s)) * 1000, most = (D.interval_s + 30) * 1000;   // "most" guards against a wrong clock
+  clearTimeout(timer); timer = setTimeout(refresh, Math.max(least, Math.min(most, dueIn())));
+}
+async function refresh() {
+  if (busy || document.hidden) return;   // a tab nobody is looking at asks for nothing; it catches up when it is shown again
+  busy = true;
+  try {
+    const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
+    if (r.ok) { const j = await r.json(); if (j.generated_epoch !== D.generated_epoch) { D = j; hideTip(); renderAll(); } }
+  } catch (e) {}
+  busy = false; renderAlerts(); schedule();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { if (dueIn() <= 0) refresh(); else { renderAlerts(); schedule(); } pollStatus(); } });
+loadEngines(); renderHeader(); renderAlerts(); renderEngines(); renderLoad(); pollStatus(); renderTemps(); renderHardware(); setGran(gran); schedule();
+setInterval(() => { if (!document.hidden) renderAlerts(); }, 30000);   // the "not updated" warning needs the clock, not the network
+</script>
+</body>
+</html>

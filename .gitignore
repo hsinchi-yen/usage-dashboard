@@ -1,0 +1,5 @@
+# Local-only material, kept on this machine and not published
+acceptance/
+run/
+*.bak*
+__pycache__/
