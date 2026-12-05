@@ -60,9 +60,13 @@ TEMPLATE, LOGO = HERE / "dashboard.html", HERE / "technexion-logo.svg"
 # Which containers feed which service. Patterns also match renamed backups such as qwen38-prod-pre-mmproj,
 # so history survives a redeploy as long as the old container still exists when the collector runs.
 # A service is either one {"parser", "match"} or a list of "sources", one per engine: {"engine", "parser", "match"}.
+# A source may also have "image": a pattern the container's image must contain. The first source that fits wins.
+# On 2026-12-05 :8000 moved to Qwen4 35B-A3B on llama.cpp in a container that kept the name qwen38-vllm-034, so the
+# name alone no longer tells the engine; the image does. Containers whose image is not known yet match by name only.
 SERVICES = json.loads(os.environ.get("USAGE_SERVICES") or "null") or [
-    {"id": "qwen", "label": "Qwen3.8-27B", "role": "Chat and vision", "port": 8000, "sources": [
+    {"id": "qwen", "label": "Qwen (27B, Qwen4 since 12-05)", "role": "Chat and vision", "port": 8000, "sources": [
         {"engine": "llama.cpp", "parser": "llama", "match": r"^qwen38-prod(-.+)?$"},
+        {"engine": "Qwen4 llama.cpp", "parser": "llama", "match": r"^(qwen38-vllm|qwen4)(-.+)?$", "image": r"llama\.cpp"},
         {"engine": "vLLM", "parser": "vllm", "match": r"^qwen38-vllm(-.+)?$"}]},
     {"id": "tea", "label": "TEA-ASR-1.1", "role": "Speech recognition", "port": 8001, "parser": "nginx", "match": r"^tea-gateway(-.+)?$"},
     {"id": "breeze", "label": "Breeze-ASR-25", "role": "Speech recognition", "port": 8002, "parser": "nginx", "match": r"^asr-gateway(-.+)?$"},
@@ -102,11 +106,14 @@ def db():
       CREATE TABLE IF NOT EXISTS load (key TEXT PRIMARY KEY, service TEXT, ts TEXT, running INTEGER, waiting INTEGER,
                                        kv REAL, cid TEXT);
       CREATE INDEX IF NOT EXISTS load_service_ts ON load(service, ts);""")
+    if "image" not in [r[1] for r in c.execute("PRAGMA table_info(sources)")]:
+        c.execute("ALTER TABLE sources ADD COLUMN image TEXT")   # 2.4: the image tells the engine when names do not
+        c.commit()
     if not c.execute("SELECT 1 FROM meta WHERE k='load_v2'").fetchone():
         # Once, when this version first runs: read the vLLM logs again from the start, so the load of the hours already
         # counted and the size of the context memory are known. Every event has its key, so no request is counted twice.
-        for cid, name in c.execute("SELECT cid, name FROM sources").fetchall():
-            f = service_for(name)
+        for cid, name, image in c.execute("SELECT cid, name, image FROM sources").fetchall():
+            f = service_for(name, image)
             if f and f["parser"] == "vllm":
                 c.execute("UPDATE sources SET last_ts=NULL, lines=0, done=0 WHERE cid=?", (cid,))
         c.execute("INSERT OR REPLACE INTO meta VALUES ('load_v2', '1')")
@@ -132,11 +139,12 @@ def tokens_shown(svc):
     return any(src["parser"] in ("llama", "vllm") for src in sources_of(svc))
 
 
-def service_for(name):
-    """The service a container feeds, with the parser and engine of the source that matched its name."""
+def service_for(name, image=None):
+    """The service a container feeds, with the parser and engine of the source that matched its name (and image).
+    A source with an "image" pattern is skipped while the image is not known."""
     for s in SERVICES:
         for src in sources_of(s):
-            if re.match(src["match"], name or ""):
+            if re.match(src["match"], name or "") and (not src.get("image") or re.search(src["image"], image or "")):
                 return {**s, "parser": src["parser"], "engine": src["engine"]}
     return None
 
@@ -220,7 +228,7 @@ def sha(text):
 
 def remote_script(jobs):
     """Shell script for the source host: list containers, then print the requested log ranges between markers."""
-    out = ["ps=$(docker ps -a --no-trunc --format '{{.ID}}|{{.Names}}|{{.State}}' </dev/null) || echo '@@PSFAIL'",
+    out = ["ps=$(docker ps -a --no-trunc --format '{{.ID}}|{{.Names}}|{{.State}}|{{.Image}}' </dev/null) || echo '@@PSFAIL'",
            "printf '%s\\n' \"$ps\" | sed 's/^/@@PS|/'"]
     for cid, since, tail in jobs:
         assert CID.match(cid) and (since is None or re.fullmatch(r"[\dT:.Z-]+", since)) and (tail is None or int(tail) > 0)
@@ -296,7 +304,7 @@ def pull(c, jobs, svc_of, transport):
     for line in transport(jobs):
         if line.startswith("@@"):
             f = line.split("|")
-            if f[0] == "@@PS" and len(f) == 4 and CID.match(f[1]): ps.append((f[1], f[2], f[3]))
+            if f[0] == "@@PS" and len(f) in (4, 5) and CID.match(f[1]): ps.append((f[1], f[2], f[3], f[4] if len(f) == 5 else None))
             elif f[0] == "@@PSFAIL": raise RuntimeError("docker ps failed on the source host: " + " ".join(noise[-2:]))
             elif f[0] == "@@BEGIN" and f[1] in spec: cur = Reader(c, svc_of[f[1]], f[1], *spec[f[1]])
             elif f[0] == "@@END" and cur is not None:
@@ -322,25 +330,36 @@ def pull(c, jobs, svc_of, transport):
 
 def collect(c, transport=stream):
     """Read what is new from every matching container. Returns the readers used, for logging."""
-    rows = {r[0]: r for r in c.execute("SELECT cid, name, service, last_ts, done FROM sources")}
-    svc_of = {cid: f for cid, r in rows.items() if (f := service_for(r[1])) and f["id"] == r[2]}
+    rows = {r[0]: r for r in c.execute("SELECT cid, name, service, last_ts, done, image FROM sources")}
+    svc_of = {cid: f for cid, r in rows.items() if (f := service_for(r[1], r[5])) and f["id"] == r[2]}
     jobs = [(cid, since_arg(r[3]) if r[3] else None, TAIL if r[3] else None)
             for cid, r in rows.items() if not r[4] and cid in svc_of]
     ps, readers, temps = pull(c, jobs, svc_of, transport)
     store_temps(c, parse_temps(temps))
-    state = {cid: (name, st) for cid, name, st in ps}
-    running = {f["id"]: f["engine"] for name, st in state.values() if st == "running" and (f := service_for(name))}
+    state = {cid: (name, st, image) for cid, name, st, image in ps}
+    running = {f["id"]: f["engine"] for name, st, image in state.values() if st == "running" and (f := service_for(name, image))}
     c.execute("INSERT OR REPLACE INTO meta VALUES ('engine_now', ?)", (json.dumps(running),))
 
     more = [(r.cid, r.since, None) for r in readers if r.rc == 0 and r.tail and r.lines >= r.tail]   # window was full
-    for cid, (name, st) in state.items():
-        svc, row = service_for(name), rows.get(cid)
+    for cid, (name, st, image) in state.items():
+        svc, row = service_for(name, image), rows.get(cid)
         if row is None and svc:                      # a container we have not seen: read its whole log once
-            c.execute("INSERT INTO sources (cid, name, service) VALUES (?,?,?)", (cid, name, svc["id"]))
+            c.execute("INSERT INTO sources (cid, name, service, image) VALUES (?,?,?,?)", (cid, name, svc["id"], image))
             svc_of[cid] = svc
             more.append((cid, None, None))
         elif row is not None:
             if row[1] != name: c.execute("UPDATE sources SET name=? WHERE cid=?", (name, cid))
+            if image and row[5] != image:
+                c.execute("UPDATE sources SET image=? WHERE cid=?", (image, cid))
+                old = svc_of.get(cid)
+                if svc and svc["id"] == row[2] and (old is None or old["parser"] != svc["parser"]):
+                    # it was read with the wrong parser (an engine change under the same name): read its whole log again.
+                    # Every event has its key, so nothing already counted is counted twice.
+                    c.execute("UPDATE sources SET last_ts=NULL, lines=0, first_ts=NULL, done=0 WHERE cid=?", (cid,))
+                    svc_of[cid] = svc
+                    more = [m for m in more if m[0] != cid] + [(cid, None, None)]
+                    continue
+                if svc and svc["id"] == row[2]: svc_of[cid] = svc
             if row[4] and st == "running" and cid in svc_of:   # a stopped container was started again
                 more.append((cid, since_arg(row[3]) if row[3] else None, None))
     c.commit()
@@ -349,7 +368,7 @@ def collect(c, transport=stream):
 
     ok = {r.cid for r in readers if r.rc == 0}
     for cid in set(rows) | set(svc_of):
-        name, st = state.get(cid, (None, None))
+        name, st, _ = state.get(cid, (None, None, None))
         if st is None: done = 1                              # container removed: nothing more to read
         elif st != "running" and cid in ok: done = 1         # stopped and read to the end
         elif st == "running": done = 0
@@ -361,7 +380,7 @@ def collect(c, transport=stream):
 
 # ---- Live load: Idle / Active / Busy. A light read of its own; it writes status.json and no database row. ----
 
-PS_SCRIPT = ["ps=$(docker ps -a --no-trunc --format '{{.ID}}|{{.Names}}|{{.State}}' </dev/null) || echo '@@PSFAIL'",
+PS_SCRIPT = ["ps=$(docker ps -a --no-trunc --format '{{.ID}}|{{.Names}}|{{.State}}|{{.Image}}' </dev/null) || echo '@@PSFAIL'",
              "printf '%s\\n' \"$ps\" | sed 's/^/@@PS|/'"]
 LIVE_PARSERS = ("llama", "vllm")   # the engines whose log tells the load
 
@@ -539,7 +558,7 @@ def status_once(run=run_script, cap_of=lambda cid: None, now=None, resources=Non
         ps, logs, cur, done, res = [], {}, None, False, []
         for line in run(status_script(sorted(STATUS_CIDS.values()), resources is not None), 25):
             f = line.split("|")
-            if f[0] == "@@PS" and len(f) == 4 and CID.match(f[1]): ps.append((f[1], f[2], f[3]))
+            if f[0] == "@@PS" and len(f) in (4, 5) and CID.match(f[1]): ps.append((f[1], f[2], f[3], f[4] if len(f) == 5 else None))
             elif f[0] == "@@R" and len(f) >= 3 and cur is None: res.append(f[1:])
             elif f[0] == "@@PSFAIL": raise RuntimeError("docker ps failed on the source host")
             elif f[0] == "@@BEGIN" and len(f) == 2: cur = logs.setdefault(f[1], [])
@@ -548,8 +567,8 @@ def status_once(run=run_script, cap_of=lambda cid: None, now=None, resources=Non
             elif cur is not None and line: cur.append(line)
         if not done: raise RuntimeError("no complete answer from the source host")
         found = {}
-        for cid, name, st in ps:
-            f = service_for(name)
+        for cid, name, st, image in ps:
+            f = service_for(name, image)
             if st == "running" and f and f["parser"] in LIVE_PARSERS: found[f["id"]] = (cid, f)
         want = {sid: cid for sid, (cid, _) in found.items()}
         if want == STATUS_CIDS: break
@@ -839,23 +858,23 @@ def build_data(c, now=None):
     split = {sid for sid, e in engines.items() if len(e) > 1}   # only these carry a per-engine breakdown ("eng")
     engine_memo = {}
 
-    def engine_of(sid, name):   # the engine of the container the line was read from; unknown container: the first engine
-        if name not in engine_memo:
-            f = service_for(name) if name else None
-            engine_memo[name] = f["engine"] if f and f["id"] == sid else engines.get(sid, [""])[0]
-        return engine_memo[name]
+    def engine_of(sid, name, image=None):   # the engine of the container the line was read from; unknown: the first engine
+        if (name, image) not in engine_memo:
+            f = service_for(name, image) if name else None
+            engine_memo[name, image] = f["engine"] if f and f["id"] == sid else engines.get(sid, [""])[0]
+        return engine_memo[name, image]
 
-    def buckets(sid, ts, name):
+    def buckets(sid, ts, name, image=None):
         d = local(ts).date()
         for b in (per["day"].setdefault((sid, d), blank()), per["week"].setdefault((sid, wk(d)), blank()),
                   total.setdefault(sid, blank())):
             yield b
             if sid in split:
-                yield b.setdefault("eng", {}).setdefault(engine_of(sid, name), blank())
+                yield b.setdefault("eng", {}).setdefault(engine_of(sid, name, image), blank())
 
-    for sid, ts, status, tin, tout, name in c.execute(
-            "SELECT e.service, e.ts, e.status, e.tokens_in, e.tokens_out, s.name FROM events e LEFT JOIN sources s ON s.cid = e.cid"):
-        for bucket in buckets(sid, ts, name):
+    for sid, ts, status, tin, tout, name, image in c.execute(
+            "SELECT e.service, e.ts, e.status, e.tokens_in, e.tokens_out, s.name, s.image FROM events e LEFT JOIN sources s ON s.cid = e.cid"):
+        for bucket in buckets(sid, ts, name, image):
             if status == "ok":
                 bucket["n"] += 1; bucket["tin"] += tin or 0; bucket["tout"] += tout or 0
             else:
@@ -864,10 +883,10 @@ def build_data(c, now=None):
         if status == "ok" and ts >= hour_ago:
             last_hour[sid] = last_hour.get(sid, 0) + 1
             if sid in split:
-                by = last_hour_by.setdefault(sid, {}); e = engine_of(sid, name); by[e] = by.get(e, 0) + 1
-    for sid, ts, tin, tout, name in c.execute(   # engines that report tokens per time span, not per request
-            "SELECT t.service, t.ts, t.tokens_in, t.tokens_out, s.name FROM tokens t LEFT JOIN sources s ON s.cid = t.cid"):
-        for bucket in buckets(sid, ts, name):
+                by = last_hour_by.setdefault(sid, {}); e = engine_of(sid, name, image); by[e] = by.get(e, 0) + 1
+    for sid, ts, tin, tout, name, image in c.execute(   # engines that report tokens per time span, not per request
+            "SELECT t.service, t.ts, t.tokens_in, t.tokens_out, s.name, s.image FROM tokens t LEFT JOIN sources s ON s.cid = t.cid"):
+        for bucket in buckets(sid, ts, name, image):
             bucket["tin"] += tin or 0; bucket["tout"] += tout or 0
     loads = load_today(c, now)
     try: engine_now = json.loads(meta.get("engine_now") or "{}")

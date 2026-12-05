@@ -16,8 +16,8 @@ set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 die() { echo "deploy.sh: $*" >&2; exit 1; }
 
-IMAGE=local/usage-dashboard:2.3
-WEB_IMAGE=local/usage-dashboard-web:2.3
+IMAGE=local/usage-dashboard:2.4
+WEB_IMAGE=local/usage-dashboard-web:2.4
 if [ "${1:-}" = "--staging" ]; then
   MODE=staging; NAME=usage-dashboard-stg
   PORT=${PORT:-8091}; BIND=${BIND:-127.0.0.1}; INTERVAL=${INTERVAL:-30}; INTERVAL_NIGHT=${INTERVAL_NIGHT:-$INTERVAL}

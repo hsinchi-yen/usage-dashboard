@@ -3,7 +3,7 @@
 
   docker run --rm --entrypoint python3 local/usage-dashboard:2.3 /app/test_usage.py -v
 """
-import datetime as dt, json, os, re, tempfile, unittest
+import datetime as dt, json, os, re, sqlite3, tempfile, unittest
 from pathlib import Path
 
 TMP = tempfile.mkdtemp()
@@ -37,8 +37,8 @@ class FakeHost:
         self.containers, self.calls, self.fail = {}, [], False
         self.temps = []
 
-    def add(self, cid, name, state="running"):
-        self.containers[cid] = {"name": name, "state": state, "lines": []}
+    def add(self, cid, name, state="running", image=None):
+        self.containers[cid] = {"name": name, "state": state, "lines": [], "image": image}
 
     def log(self, cid, sec, *texts, ns=None):
         for i, t in enumerate(texts):
@@ -50,7 +50,7 @@ class FakeHost:
             yield "ssh: connect to host 10.20.30.23 port 22: Connection timed out"
             return
         for cid, c in self.containers.items():
-            yield f"@@PS|{cid}|{c['name']}|{c['state']}"
+            yield f"@@PS|{cid}|{c['name']}|{c['state']}" + (f"|{c['image']}" if c.get("image") else "")
         for cid, since, tail in jobs:
             yield f"@@BEGIN|{cid}"
             if cid in self.containers:
@@ -386,7 +386,7 @@ class Case(unittest.TestCase):
         self.collect()
         d = usage.build_data(self.c, dt.datetime(2026, 11, 16, 10, 30, tzinfo=usage.TZ))
         q = d["services"][0]
-        self.assertEqual((q["engines"], q["engine_now"], q["tokens"], q["kind"]), (["llama.cpp", "vLLM"], "vLLM", True, "llama"))
+        self.assertEqual((q["engines"], q["engine_now"], q["tokens"], q["kind"]), (["llama.cpp", "Qwen4 llama.cpp", "vLLM"], "vLLM", True, "llama"))
         self.assertEqual(q["last_hour_by"], {"llama.cpp": 2, "vLLM": 3}); self.assertEqual(q["last_hour"], 5)
         b = d["day"]["data"]["qwen"][-1]
         self.assertEqual((b["n"], b["fail"], b["tin"], b["tout"]), (5, {"error": 1}, 670 + 1000, 3410 + 500))
@@ -401,6 +401,33 @@ class Case(unittest.TestCase):
         d = usage.build_data(self.c, dt.datetime(2026, 11, 16, 10, 30, tzinfo=usage.TZ))
         self.assertEqual(d["services"][0]["engine_now"], "llama.cpp")
         self.assertEqual((d["day"]["data"]["qwen"][-1]["n"], d["day"]["data"]["qwen"][-1]["eng"]["vLLM"]["n"]), (6, 3))
+
+    LLAMA_IMG, VLLM_IMG = "ghcr.io/ggml-org/llama.cpp@sha256:" + "a" * 64, "vllm/vllm-openai:v0.34.0"
+    Q4 = "1" * 64
+
+    def test_llama_cpp_under_the_vllm_name_is_told_apart_by_its_image(self):
+        # 2026-12-05: the 27B (vLLM) was renamed qwen38-vllm-034-27b and Qwen4 on llama.cpp took the name qwen38-vllm-034
+        self.h.add(self.V, "qwen38-vllm-034-27b", state="exited", image=self.VLLM_IMG); self.h.log(self.V, 1, self.VLLM_OK % 1)
+        self.h.add(self.Q4, "qwen38-vllm-034", image=self.LLAMA_IMG); self.h.log(self.Q4, 60, *llama(0, 120, 30), *llama(1, 80, 20))
+        self.collect(); self.collect()
+        self.assertEqual(self.counts("qwen"), {"ok": 3})
+        d = usage.build_data(self.c, dt.datetime(2026, 11, 16, 10, 30, tzinfo=usage.TZ)); q = d["services"][0]
+        self.assertEqual(q["engine_now"], "Qwen4 llama.cpp")
+        self.assertEqual(q["total"]["eng"]["Qwen4 llama.cpp"], {"n": 2, "fail": {}, "tin": 200, "tout": 50})
+        self.assertEqual(q["total"]["eng"]["vLLM"]["n"], 1)
+
+    def test_a_container_read_with_the_wrong_parser_is_read_again_once(self):
+        self.h.add(self.Q4, "qwen38-vllm-034"); self.h.log(self.Q4, 1, *llama(0, 120, 30))   # the version before: no image
+        self.collect(); self.assertEqual(self.counts("qwen"), {})                            # read as vLLM: nothing found
+        self.h.containers[self.Q4]["image"] = self.LLAMA_IMG; self.h.log(self.Q4, 60, *llama(1, 80, 20))
+        self.collect(); self.assertEqual(self.counts("qwen"), {"ok": 2}); self.assertEqual(self.tokens(), (200, 50, 0))
+        n = len(self.h.calls); self.collect(); self.collect()
+        self.assertEqual(self.counts("qwen"), {"ok": 2}); self.assertEqual(len(self.h.calls), n + 2)   # no further re-reads
+        self.assertEqual(self.c.execute("SELECT image FROM sources WHERE cid=?", (self.Q4,)).fetchone()[0], self.LLAMA_IMG)
+
+    def test_an_old_database_gets_the_image_column(self):
+        self.c.close(); c = sqlite3.connect(usage.DB_PATH); c.execute("ALTER TABLE sources DROP COLUMN image"); c.commit(); c.close()
+        self.c = usage.db(); self.assertIn("image", [r[1] for r in self.c.execute("PRAGMA table_info(sources)")])
 
     def test_the_old_one_source_form_of_a_service_still_works(self):
         old, usage.SERVICES = usage.SERVICES, [{"id": "qwen", "label": "Q", "port": 8000, "parser": "llama", "match": r"^qwen38-prod(-.+)?$"}]
@@ -456,13 +483,13 @@ class Case(unittest.TestCase):
         self.assertEqual(usage.load_state("llama", [go(i, i) for i in range(4)], 4)["state"], "busy")   # every slot in use
         self.assertEqual(usage.load_state("llama", ["slot print_timing: id  2 | task 9 | n_gen = 5"], 4)["running"], 1)   # started before the window
 
-    def live(self, lines, state="running", name="qwen38-vllm", fail=False):
+    def live(self, lines, state="running", name="qwen38-vllm", fail=False, image=None):
         """A source host for status_once: one Qwen container with these last log lines."""
         self.scripts = []
         def run(script, timeout):
             self.scripts.append(script)
             if fail: yield "ssh: connect to host 10.20.30.23 port 22: Connection timed out"; return
-            yield f"@@PS|{self.V}|{name}|{state}"; yield f"@@PS|{B}|tea-gateway|running"
+            yield f"@@PS|{self.V}|{name}|{state}" + (f"|{image}" if image else ""); yield f"@@PS|{B}|tea-gateway|running"
             for cid in re.findall(r"@@BEGIN\|(\w+)", script):
                 yield f"@@BEGIN|{cid}"; yield from lines; yield ""; yield f"@@END|{cid}"
             yield "@@DONE"
@@ -480,6 +507,9 @@ class Case(unittest.TestCase):
         self.assertEqual(usage.status_once(self.live([self.SLOTS], name="qwen38-prod"), cap_of=lambda cid: 4)["services"]["qwen"],
                          {"state": "idle", "running": 0, "slots": 4, "engine": "llama.cpp"})
         with self.assertRaises(RuntimeError): usage.status_once(self.live([], fail=True))
+        busy = [f"slot launch_slot_: id  {i} | task {i} | processing task" for i in range(8)]
+        got = usage.status_once(self.live(busy, name="qwen38-vllm-034", image="ghcr.io/ggml-org/llama.cpp@sha256:ab"), cap_of=lambda cid: 8)
+        self.assertEqual(got["services"]["qwen"], {"state": "busy", "running": 8, "slots": 8, "engine": "Qwen4 llama.cpp"})
 
     def live_again(self, script, timeout):
         self.assertIn(f"@@BEGIN|{self.V}", script); self.again = getattr(self, "again", 0) + 1

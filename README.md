@@ -238,3 +238,15 @@
 - 讀取失敗時維持上一次的內容，最多 1 小時後再試，不會每次都重試。
 - `RESOURCES=off` 或關閉即時讀取時沒有這個偵測，只剩每天一次；手動重讀：`docker exec usage-dashboard-collector python3 /app/usage.py --hardware`。
 - 備份：`app/*.bak-20261123-hwauto`。
+
+## 2.4 版（2026-12-05）：依映像分辨引擎
+
+2026-12-05 起 :8000 改跑 Qwen4 35B-A3B（llama.cpp），容器沿用 `qwen38-vllm-034` 這個名字，原本的 27B（vLLM）改名 `qwen38-vllm-034-27b` 停用保留。只看名字已經分不出引擎，所以 2.4 版：
+
+- `docker ps` 多讀一欄映像名稱（一樣是唯讀），存在 `sources.image`。
+- 名字是 `qwen38-vllm*` 或 `qwen4*`、映像含 `llama.cpp` 的容器，用 llama.cpp 的方式計數，引擎名稱是 `Qwen4 llama.cpp`；其他 `qwen38-vllm*` 仍是 `vLLM`，`qwen38-prod*` 仍是 `llama.cpp`。
+- 某個容器之前用錯方式讀過（例如 2.3 版把 Qwen4 容器當 vLLM 讀），知道映像後會從頭重讀一次。每筆事件有自己的鍵，不會重複計數。
+- 15:30–15:37 第一個 Qwen4 容器已刪除（重建時），那幾分鐘的請求沒有計入。
+- 「今天各小時忙碌秒數」仍只有 vLLM 有；llama.cpp 的即時負載（Idle/Active/Busy、使用中名額）照常顯示。
+- 退回 2.3：`~/usage-dashboard.bak-20261205-qwen4/` 是改之前的整個資料夾，裡面有 `usage-backup.db`；2.3 映像仍在。
+- 單元測試 42 個：`docker run --rm --network none --read-only --tmpfs /tmp --entrypoint python3 local/usage-dashboard:2.4 /app/test_usage.py -v`
